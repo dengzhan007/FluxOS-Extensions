@@ -1,0 +1,11 @@
+[[platforms]]
+id = "easyrpg"
+name = "EasyRPG (RPG Maker)"
+category = "ports"
+media_type = "cart"
+theme_color = "#1DFF35"
+led_color = "green"
+rom_dir = "EASYRPG"
+extensions = ["ldb", "easyrpg", "zip"]
+runner = "retroarch"
+core = "easyrpg_libretro.so"
