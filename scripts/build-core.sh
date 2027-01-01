@@ -1,0 +1,232 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+CORE_KEY="${1:?usage: build-core.sh <core_key> [out_dir]}"
+OUT_DIR="${2:-dist}"
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+WORK_DIR="${WORK_DIR:-/tmp/fluxos-ext-build/${CORE_KEY}}"
+NPROC="$(nproc)"
+
+mkdir -p "$WORK_DIR" "$OUT_DIR"
+
+META_JSON="$WORK_DIR/meta.json"
+python3 - "$REPO_ROOT/cores/cores.json" "$CORE_KEY" "$META_JSON" <<'PY'
+import json, sys
+data = json.load(open(sys.argv[1], encoding="utf-8"))
+key = sys.argv[2]
+if key not in data:
+    raise SystemExit(f"Unknown core key: {key}")
+with open(sys.argv[3], "w", encoding="utf-8") as f:
+    json.dump(data[key], f, ensure_ascii=False, indent=2)
+PY
+
+UPSTREAM_REPO="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["upstream_repo"])' "$META_JSON")"
+CORE_FILENAME="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["core_filename"])' "$META_JSON")"
+
+TOOLCHAIN="$WORK_DIR/aarch64-toolchain.cmake"
+cat > "$TOOLCHAIN" <<'EOF'
+set(CMAKE_SYSTEM_NAME Linux)
+set(CMAKE_SYSTEM_PROCESSOR aarch64)
+set(CMAKE_C_COMPILER aarch64-linux-gnu-gcc)
+set(CMAKE_CXX_COMPILER aarch64-linux-gnu-g++)
+set(CMAKE_AR aarch64-linux-gnu-ar)
+set(CMAKE_STRIP aarch64-linux-gnu-strip)
+set(CMAKE_C_FLAGS_INIT "-O3 -march=armv8-a -mcpu=cortex-a53")
+set(CMAKE_CXX_FLAGS_INIT "-O3 -march=armv8-a -mcpu=cortex-a53")
+set(CMAKE_FIND_ROOT_PATH /usr/aarch64-linux-gnu /usr/lib/aarch64-linux-gnu)
+set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
+set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
+set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)
+set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)
+EOF
+
+SRC_DIR="$WORK_DIR/src"
+rm -rf "$SRC_DIR"
+
+clone_repo() {
+  local recursive="${1:-0}"
+  if [[ "$recursive" == "1" ]]; then
+    git clone --depth 1 --recurse-submodules --shallow-submodules "$UPSTREAM_REPO" "$SRC_DIR"
+  else
+    git clone --depth 1 "$UPSTREAM_REPO" "$SRC_DIR"
+  fi
+}
+
+BUILT_SO=""
+
+case "$CORE_KEY" in
+  melondsds)
+    clone_repo 1
+    cmake -S "$SRC_DIR" -B "$WORK_DIR/build" -G Ninja \
+      -DCMAKE_TOOLCHAIN_FILE="$TOOLCHAIN" \
+      -DCMAKE_BUILD_TYPE=Release \
+      -DENABLE_JIT=ON \
+      -DENABLE_OPENGL=OFF \
+      -DENABLE_OGLRENDERER=OFF \
+      -DBUILD_TESTING=OFF
+    ninja -C "$WORK_DIR/build"
+    BUILT_SO="$(find "$WORK_DIR/build" -name "$CORE_FILENAME" -type f | head -n 1)"
+    ;;
+
+  mgba)
+    clone_repo 0
+    cmake -S "$SRC_DIR" -B "$WORK_DIR/build" -G Ninja \
+      -DCMAKE_TOOLCHAIN_FILE="$TOOLCHAIN" \
+      -DCMAKE_BUILD_TYPE=Release \
+      -DBUILD_LIBRETRO=ON \
+      -DBUILD_QT=OFF \
+      -DBUILD_SDL=OFF \
+      -DBUILD_GL=OFF \
+      -DBUILD_GLES2=OFF \
+      -DBUILD_GLES3=OFF \
+      -DBUILD_PYTHON=OFF \
+      -DBUILD_SUITE=OFF \
+      -DBUILD_PERF=OFF \
+      -DUSE_ZLIB=OFF \
+      -DUSE_MINIZIP=OFF \
+      -DUSE_PNG=OFF \
+      -DUSE_LIBZIP=OFF \
+      -DUSE_SQLITE3=OFF \
+      -DUSE_ELF=OFF \
+      -DUSE_FFMPEG=OFF \
+      -DUSE_MAGICK=OFF \
+      -DUSE_DISCORD_RPC=OFF \
+      -DUSE_EDITLINE=OFF \
+      -DUSE_DEBUGGERS=OFF \
+      -DUSE_GDB_STUB=OFF \
+      -DUSE_LZMA=OFF \
+      -DUSE_EPOXY=OFF \
+      -DUSE_LUA=OFF
+    ninja -C "$WORK_DIR/build" mgba_libretro
+    BUILT_SO="$(find "$WORK_DIR/build" -name "$CORE_FILENAME" -type f | head -n 1)"
+    ;;
+
+  arq_gba)
+    clone_repo 1
+    cmake -S "$SRC_DIR" -B "$WORK_DIR/build" -G Ninja \
+      -DCMAKE_TOOLCHAIN_FILE="$TOOLCHAIN" \
+      -DCMAKE_BUILD_TYPE=Release
+    ninja -C "$WORK_DIR/build"
+    BUILT_SO="$(find "$WORK_DIR/build" -name "$CORE_FILENAME" -type f | head -n 1)"
+    ;;
+
+  gpsp)
+    clone_repo 0
+    make -C "$SRC_DIR" -j"$NPROC" \
+      CC=aarch64-linux-gnu-gcc \
+      CXX=aarch64-linux-gnu-g++ \
+      AR=aarch64-linux-gnu-ar \
+      platform=unix \
+      HAVE_DYNAREC=1 \
+      CPU_ARCH=arm64 \
+      ARCH=arm64 \
+      CFLAGS="-O3 -march=armv8-a -mcpu=cortex-a53 -fPIC"
+    BUILT_SO="$SRC_DIR/$CORE_FILENAME"
+    ;;
+
+  dosbox_pure)
+    clone_repo 0
+    make -C "$SRC_DIR" -j"$NPROC" \
+      CC=aarch64-linux-gnu-gcc \
+      CXX=aarch64-linux-gnu-g++ \
+      AR=aarch64-linux-gnu-ar \
+      platform=unix \
+      CPU=arm64 \
+      CFLAGS="-O3 -march=armv8-a -mcpu=cortex-a53" \
+      CXXFLAGS="-O3 -march=armv8-a -mcpu=cortex-a53"
+    BUILT_SO="$SRC_DIR/$CORE_FILENAME"
+    ;;
+
+  fake08)
+    clone_repo 1
+    make -C "$SRC_DIR/platform/libretro" -j"$NPROC" \
+      CC=aarch64-linux-gnu-gcc \
+      CXX=aarch64-linux-gnu-g++ \
+      AR=aarch64-linux-gnu-ar \
+      platform=unix \
+      CFLAGS="-O3 -march=armv8-a -mcpu=cortex-a53" \
+      CXXFLAGS="-O3 -march=armv8-a -mcpu=cortex-a53"
+    BUILT_SO="$SRC_DIR/platform/libretro/$CORE_FILENAME"
+    ;;
+
+  easyrpg)
+    clone_repo 1
+    PREFIX="$WORK_DIR/arm64-prefix"
+    mkdir -p "$PREFIX"
+
+    # Build static liblcf into PREFIX so easyrpg_libretro.so has zero external liblcf.so dep
+    git clone --depth 1 https://github.com/EasyRPG/liblcf.git "$WORK_DIR/liblcf"
+    cmake -S "$WORK_DIR/liblcf" -B "$WORK_DIR/build-liblcf" -G Ninja \
+      -DCMAKE_TOOLCHAIN_FILE="$TOOLCHAIN" \
+      -DCMAKE_BUILD_TYPE=Release \
+      -DCMAKE_INSTALL_PREFIX="$PREFIX" \
+      -DBUILD_SHARED_LIBS=OFF \
+      -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+      -DLIBLCF_ENABLE_ICU=OFF \
+      -DLIBLCF_ENABLE_XML=OFF \
+      -DBUILD_TESTING=OFF
+    ninja -C "$WORK_DIR/build-liblcf" install
+
+    export PKG_CONFIG_PATH="$PREFIX/lib/pkgconfig:/usr/lib/aarch64-linux-gnu/pkgconfig:/usr/share/pkgconfig"
+    export PKG_CONFIG_LIBDIR="$PKG_CONFIG_PATH"
+
+    cmake -S "$SRC_DIR" -B "$WORK_DIR/build" -G Ninja \
+      -DCMAKE_TOOLCHAIN_FILE="$TOOLCHAIN" \
+      -DCMAKE_BUILD_TYPE=Release \
+      -DCMAKE_PREFIX_PATH="$PREFIX" \
+      -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+      -DPLAYER_TARGET_PLATFORM=libretro \
+      -DPLAYER_BUILD_LIBLCF=OFF \
+      -DPLAYER_WITH_FREETYPE=OFF \
+      -DPLAYER_WITH_HARFBUZZ=OFF \
+      -DPLAYER_WITH_MPG123=OFF \
+      -DPLAYER_WITH_OGGVORBIS=OFF \
+      -DPLAYER_WITH_OPUS=OFF \
+      -DPLAYER_WITH_WILDMIDI=OFF \
+      -DPLAYER_WITH_FLUIDSYNTH=OFF \
+      -DPLAYER_WITH_FLUIDLITE=OFF \
+      -DPLAYER_WITH_XMP=OFF \
+      -DPLAYER_WITH_SPEEXDSP=OFF \
+      -DPLAYER_WITH_SAMPLERATE=OFF \
+      -DPLAYER_WITH_DRWAV=ON \
+      -DPLAYER_ENABLE_TESTS=OFF \
+      -DCMAKE_FIND_LIBRARY_SUFFIXES=".a;.so"
+    ninja -C "$WORK_DIR/build"
+    BUILT_SO="$(find "$WORK_DIR/build" -name "$CORE_FILENAME" -type f | head -n 1)"
+    ;;
+
+  scummvm)
+    clone_repo 0
+    make -C "$SRC_DIR/backends/platform/libretro" -j"$NPROC" \
+      CC=aarch64-linux-gnu-gcc \
+      CXX=aarch64-linux-gnu-g++ \
+      AR=aarch64-linux-gnu-ar \
+      platform=unix \
+      ARCH=aarch64 \
+      USE_CLOUD=0
+    BUILT_SO="$(find "$SRC_DIR/backends/platform/libretro" -name "$CORE_FILENAME" -type f | head -n 1)"
+    ;;
+
+  *)
+    echo "ERROR: unsupported core key: $CORE_KEY" >&2
+    exit 1
+    ;;
+esac
+
+if [[ -z "$BUILT_SO" || ! -f "$BUILT_SO" ]]; then
+  echo "ERROR: expected core output $CORE_FILENAME not found" >&2
+  exit 1
+fi
+
+UPSTREAM_COMMIT="$(git -C "$SRC_DIR" rev-parse --short=12 HEAD)"
+aarch64-linux-gnu-strip --strip-unneeded "$BUILT_SO"
+
+echo "=== Dynamic dependencies (NEEDED) for $CORE_FILENAME ==="
+aarch64-linux-gnu-readelf -d "$BUILT_SO" | grep NEEDED || true
+
+cd "$REPO_ROOT"
+python3 "$REPO_ROOT/scripts/pack-fxp.py" \
+  --meta "$META_JSON" \
+  --so "$BUILT_SO" \
+  --out-dir "$OUT_DIR" \
+  --upstream-commit "$UPSTREAM_COMMIT"
