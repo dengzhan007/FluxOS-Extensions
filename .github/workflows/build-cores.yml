@@ -27,23 +27,30 @@ permissions:
   contents: read
 
 jobs:
+  prepare:
+    name: Resolve Core Matrix
+    runs-on: ubuntu-22.04
+    outputs:
+      matrix: ${{ steps.set-matrix.outputs.matrix }}
+    steps:
+      - id: set-matrix
+        run: |
+          REQ="${{ inputs.core || 'all' }}"
+          if [[ "$REQ" == "all" || -z "$REQ" ]]; then
+            echo 'matrix=["melondsds","mgba","arq_gba","gpsp","dosbox_pure","fake08","easyrpg","scummvm"]' >> "$GITHUB_OUTPUT"
+          else
+            echo "matrix=[\"$REQ\"]" >> "$GITHUB_OUTPUT"
+          fi
+
   build-core:
     name: Build ${{ matrix.core }} (aarch64)
+    needs: prepare
     runs-on: ubuntu-22.04
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        core:
-          - melondsds
-          - mgba
-          - arq_gba
-          - gpsp
-          - dosbox_pure
-          - fake08
-          - easyrpg
-          - scummvm
-    if: ${{ github.event_name != 'workflow_dispatch' || inputs.core == 'all' || inputs.core == matrix.core }}
+        core: ${{ fromJSON(needs.prepare.outputs.matrix) }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
