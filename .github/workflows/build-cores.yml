@@ -23,6 +23,10 @@ on:
           - easyrpg
           - scummvm
 
+concurrency:
+  group: build-cores-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
