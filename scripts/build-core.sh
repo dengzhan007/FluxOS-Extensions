@@ -24,7 +24,7 @@ UPSTREAM_REPO="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))
 CORE_FILENAME="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["core_filename"])' "$META_JSON")"
 
 PREFIX="$WORK_DIR/arm64-prefix"
-mkdir -p "$PREFIX"
+mkdir -p "$PREFIX/include" "$PREFIX/lib/pkgconfig"
 
 TOOLCHAIN="$WORK_DIR/aarch64-toolchain.cmake"
 cat > "$TOOLCHAIN" <<EOF
@@ -156,12 +156,60 @@ case "$CORE_KEY" in
     export PKG_CONFIG_PATH="$PREFIX/lib/pkgconfig:/usr/lib/aarch64-linux-gnu/pkgconfig:/usr/share/pkgconfig"
     export PKG_CONFIG_LIBDIR="$PKG_CONFIG_PATH"
 
-    # Build static liblcf into PREFIX so easyrpg_libretro.so has zero external liblcf.so dep
+    # 1. Build static fmt (-fPIC) into PREFIX
+    git clone --depth 1 --branch 10.2.1 https://github.com/fmtlib/fmt.git "$WORK_DIR/fmt"
+    cmake -S "$WORK_DIR/fmt" -B "$WORK_DIR/build-fmt" -G Ninja \
+      -DCMAKE_TOOLCHAIN_FILE="$TOOLCHAIN" \
+      -DCMAKE_BUILD_TYPE=Release \
+      -DCMAKE_INSTALL_PREFIX="$PREFIX" \
+      -DBUILD_SHARED_LIBS=OFF \
+      -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+      -DFMT_TEST=OFF \
+      -DFMT_DOC=OFF
+    ninja -C "$WORK_DIR/build-fmt" install
+
+    # 2. Build static inih + INIReader (-fPIC) into PREFIX
+    git clone --depth 1 --branch r58 https://github.com/benhoyt/inih.git "$WORK_DIR/inih"
+    aarch64-linux-gnu-gcc -O3 -march=armv8-a -mcpu=cortex-a53 -fPIC \
+      -c "$WORK_DIR/inih/ini.c" -o "$WORK_DIR/inih/ini.o"
+    aarch64-linux-gnu-ar rcs "$PREFIX/lib/libinih.a" "$WORK_DIR/inih/ini.o"
+    aarch64-linux-gnu-g++ -O3 -march=armv8-a -mcpu=cortex-a53 -fPIC -I"$WORK_DIR/inih" \
+      -c "$WORK_DIR/inih/cpp/INIReader.cpp" -o "$WORK_DIR/inih/INIReader.o"
+    aarch64-linux-gnu-ar rcs "$PREFIX/lib/libINIReader.a" "$WORK_DIR/inih/INIReader.o"
+    cp "$WORK_DIR/inih/ini.h" "$WORK_DIR/inih/cpp/INIReader.h" "$PREFIX/include/"
+    cat > "$PREFIX/lib/pkgconfig/inih.pc" <<EOF
+prefix=${PREFIX}
+exec_prefix=\${prefix}
+libdir=\${prefix}/lib
+includedir=\${prefix}/include
+
+Name: inih
+Description: Simple .INI file parser in C
+Version: 58
+Libs: -L\${libdir} -linih
+Cflags: -I\${includedir}
+EOF
+    cat > "$PREFIX/lib/pkgconfig/INIReader.pc" <<EOF
+prefix=${PREFIX}
+exec_prefix=\${prefix}
+libdir=\${prefix}/lib
+includedir=\${prefix}/include
+
+Name: INIReader
+Description: C++ wrapper for inih
+Version: 58
+Requires: inih
+Libs: -L\${libdir} -lINIReader
+Cflags: -I\${includedir}
+EOF
+
+    # 3. Build static liblcf into PREFIX (XML/expat and ICU disabled)
     git clone --depth 1 https://github.com/EasyRPG/liblcf.git "$WORK_DIR/liblcf"
     cmake -S "$WORK_DIR/liblcf" -B "$WORK_DIR/build-liblcf" -G Ninja \
       -DCMAKE_TOOLCHAIN_FILE="$TOOLCHAIN" \
       -DCMAKE_BUILD_TYPE=Release \
       -DCMAKE_INSTALL_PREFIX="$PREFIX" \
+      -DCMAKE_PREFIX_PATH="$PREFIX" \
       -DBUILD_SHARED_LIBS=OFF \
       -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
       -DLIBLCF_WITH_ICU=OFF \
@@ -170,6 +218,7 @@ case "$CORE_KEY" in
       -DCMAKE_FIND_LIBRARY_SUFFIXES=".a;.so"
     ninja -C "$WORK_DIR/build-liblcf" install
 
+    # 4. Build EasyRPG Player libretro core linking all non-base deps statically
     cmake -S "$SRC_DIR" -B "$WORK_DIR/build" -G Ninja \
       -DCMAKE_TOOLCHAIN_FILE="$TOOLCHAIN" \
       -DCMAKE_BUILD_TYPE=Release \
@@ -190,6 +239,7 @@ case "$CORE_KEY" in
       -DPLAYER_WITH_SAMPLERATE=OFF \
       -DPLAYER_WITH_DRWAV=ON \
       -DPLAYER_ENABLE_TESTS=OFF \
+      -DZLIB_USE_STATIC_LIBS=ON \
       -DCMAKE_FIND_LIBRARY_SUFFIXES=".a;.so"
     ninja -C "$WORK_DIR/build"
     BUILT_SO="$(find "$WORK_DIR/build" -name "$CORE_FILENAME" -type f | head -n 1)"
@@ -224,7 +274,20 @@ UPSTREAM_COMMIT="$(git -C "$SRC_DIR" rev-parse --short=12 HEAD)"
 aarch64-linux-gnu-strip --strip-unneeded "$BUILT_SO"
 
 echo "=== Dynamic dependencies (NEEDED) for $CORE_FILENAME ==="
-aarch64-linux-gnu-readelf -d "$BUILT_SO" | grep NEEDED || true
+NEEDED_LIBS="$(aarch64-linux-gnu-readelf -d "$BUILT_SO" | awk '/\(NEEDED\)/ { gsub(/[\[\]]/, "", $5); print $5 }')"
+echo "$NEEDED_LIBS"
+BAD_LIBS=""
+while IFS= read -r lib; do
+  [[ -z "$lib" ]] && continue
+  case "$lib" in
+    libc.so.*|libm.so.*|libstdc++.so.*|libgcc_s.so.*|ld-linux-aarch64.so.*|libpthread.so.*|libdl.so.*|librt.so.*) ;;
+    *) BAD_LIBS="${BAD_LIBS} ${lib}" ;;
+  esac
+done <<< "$NEEDED_LIBS"
+if [[ -n "$BAD_LIBS" ]]; then
+  echo "ERROR: $CORE_FILENAME has non-base dynamic dependencies:$BAD_LIBS" >&2
+  exit 1
+fi
 
 cd "$REPO_ROOT"
 python3 "$REPO_ROOT/scripts/pack-fxp.py" \
