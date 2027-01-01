@@ -23,8 +23,11 @@ PY
 UPSTREAM_REPO="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["upstream_repo"])' "$META_JSON")"
 CORE_FILENAME="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["core_filename"])' "$META_JSON")"
 
+PREFIX="$WORK_DIR/arm64-prefix"
+mkdir -p "$PREFIX"
+
 TOOLCHAIN="$WORK_DIR/aarch64-toolchain.cmake"
-cat > "$TOOLCHAIN" <<'EOF'
+cat > "$TOOLCHAIN" <<EOF
 set(CMAKE_SYSTEM_NAME Linux)
 set(CMAKE_SYSTEM_PROCESSOR aarch64)
 set(CMAKE_C_COMPILER aarch64-linux-gnu-gcc)
@@ -33,11 +36,13 @@ set(CMAKE_AR aarch64-linux-gnu-ar)
 set(CMAKE_STRIP aarch64-linux-gnu-strip)
 set(CMAKE_C_FLAGS_INIT "-O3 -march=armv8-a -mcpu=cortex-a53")
 set(CMAKE_CXX_FLAGS_INIT "-O3 -march=armv8-a -mcpu=cortex-a53")
-set(CMAKE_FIND_ROOT_PATH /usr/aarch64-linux-gnu /usr/lib/aarch64-linux-gnu)
+set(CMAKE_FIND_ROOT_PATH /usr/aarch64-linux-gnu /usr/lib/aarch64-linux-gnu ${PREFIX})
+set(CMAKE_INCLUDE_PATH /usr/include/aarch64-linux-gnu /usr/include ${PREFIX}/include)
+set(CMAKE_LIBRARY_PATH /usr/lib/aarch64-linux-gnu ${PREFIX}/lib)
 set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
 set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
-set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)
-set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)
+set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE BOTH)
+set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE BOTH)
 EOF
 
 SRC_DIR="$WORK_DIR/src"
@@ -130,6 +135,7 @@ case "$CORE_KEY" in
       CC="aarch64-linux-gnu-gcc -O3 -march=armv8-a -mcpu=cortex-a53" \
       CXX="aarch64-linux-gnu-g++ -O3 -march=armv8-a -mcpu=cortex-a53" \
       AR=aarch64-linux-gnu-ar \
+      STRIP=aarch64-linux-gnu-strip \
       BUILD=RELEASE
     BUILT_SO="$SRC_DIR/$CORE_FILENAME"
     ;;
@@ -146,8 +152,6 @@ case "$CORE_KEY" in
 
   easyrpg)
     clone_repo 1
-    PREFIX="$WORK_DIR/arm64-prefix"
-    mkdir -p "$PREFIX"
 
     export PKG_CONFIG_PATH="$PREFIX/lib/pkgconfig:/usr/lib/aarch64-linux-gnu/pkgconfig:/usr/share/pkgconfig"
     export PKG_CONFIG_LIBDIR="$PKG_CONFIG_PATH"
