@@ -1,0 +1,89 @@
+{
+  "melondsds": {
+    "id": "core-melondsds",
+    "name": "melonDS DS (NDS)",
+    "version": "1.0.0",
+    "kind": "core",
+    "description": "Nintendo DS libretro core (JesseTG/melonds-ds) with built-in FreeBIOS, ARM64 JIT, and flexible dual-screen layouts.",
+    "platforms": ["nds"],
+    "core_filename": "melondsds_libretro.so",
+    "upstream_repo": "https://github.com/JesseTG/melonds-ds.git"
+  },
+  "mgba": {
+    "id": "core-mgba",
+    "name": "mGBA Latest (GBA / GB / GBC)",
+    "version": "1.0.0",
+    "kind": "core",
+    "description": "Latest upstream mGBA libretro core with high accuracy and updated game compatibility for Pocket AIS.",
+    "platforms": ["gba", "gb", "gbc"],
+    "core_filename": "mgba_libretro.so",
+    "upstream_repo": "https://github.com/mgba-emu/mgba.git"
+  },
+  "arq_gba": {
+    "id": "core-arq-gba",
+    "name": "arqGBA (GBA / GB / GBC Recompiler)",
+    "version": "1.0.0",
+    "kind": "core",
+    "description": "Arqulation/arqGBA full-recompiler GBA/GB/GBC core for ARM64 handhelds with high fast-forward headroom and built-in BIOS.",
+    "platforms": ["gba", "gb", "gbc"],
+    "core_filename": "arq_gba_libretro.so",
+    "upstream_repo": "https://github.com/Arqulation/arqGBA.git"
+  },
+  "gpsp": {
+    "id": "core-gpsp",
+    "name": "gpSP (GBA Dynarec)",
+    "version": "1.0.0",
+    "kind": "core",
+    "description": "Ultra-fast ARM64 dynamic recompiler GBA core ideal for low-power mode and high-speed fast-forward.",
+    "platforms": ["gba"],
+    "core_filename": "gpsp_libretro.so",
+    "upstream_repo": "https://github.com/libretro/gpsp.git"
+  },
+  "dosbox_pure": {
+    "id": "core-dosbox-pure",
+    "name": "DOSBox Pure (DOS)",
+    "version": "1.0.0",
+    "kind": "core",
+    "description": "User-friendly DOS core with direct .zip/.dosz launching, automatic gamepad mapping, and save states.",
+    "platforms": ["dos"],
+    "core_filename": "dosbox_pure_libretro.so",
+    "upstream_repo": "https://codeberg.org/schelling/dosbox-pure.git"
+  },
+  "fake08": {
+    "id": "core-fake08",
+    "name": "FAKE-08 (PICO-8)",
+    "version": "1.0.0",
+    "kind": "core",
+    "description": "Open-source PICO-8 fantasy console libretro core supporting .p8 and .p8.png carts.",
+    "platforms": ["pico8"],
+    "core_filename": "fake08_libretro.so",
+    "upstream_repo": "https://github.com/jtothebell/fake-08.git"
+  },
+  "easyrpg": {
+    "id": "core-easyrpg",
+    "name": "EasyRPG Player (RPG Maker 2000/2003)",
+    "version": "1.0.0",
+    "kind": "core",
+    "description": "RPG Maker 2000/2003 libretro core bundled with platforms.d/easyrpg.toml overlay.",
+    "platforms": ["easyrpg"],
+    "core_filename": "easyrpg_libretro.so",
+    "upstream_repo": "https://github.com/EasyRPG/Player.git",
+    "extra_files": [
+      {
+        "src": "platforms/easyrpg.toml",
+        "dest": "platforms.d/easyrpg.toml",
+        "no_overwrite": false
+      }
+    ]
+  },
+  "scummvm": {
+    "id": "core-scummvm",
+    "name": "ScummVM (Point & Click Adventures)",
+    "version": "1.0.0",
+    "kind": "core",
+    "description": "Classic point-and-click adventure game engine collection for libretro.",
+    "platforms": ["scummvm"],
+    "core_filename": "scummvm_libretro.so",
+    "upstream_repo": "https://github.com/scummvm/scummvm.git"
+  }
+}
