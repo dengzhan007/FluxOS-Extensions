@@ -249,6 +249,64 @@ EOF
       -DCMAKE_FIND_LIBRARY_SUFFIXES=".a;.so"
     ninja -C "$WORK_DIR/build-liblcf" install
 
+    # 5b. Build static pixman 0.42.2 (-fPIC, global-dynamic TLS) from source into PREFIX
+    # Avoids Ubuntu apt libpixman-1.a initial-exec TLS relocations inside dlopen()'d libretro cores.
+    git clone --depth 1 --branch pixman-0.42.2 https://gitlab.freedesktop.org/pixman/pixman.git "$WORK_DIR/pixman"
+    MESON_CROSS="$WORK_DIR/aarch64-meson.ini"
+    cat > "$MESON_CROSS" <<EOF
+[binaries]
+c = 'aarch64-linux-gnu-gcc'
+ar = 'aarch64-linux-gnu-ar'
+strip = 'aarch64-linux-gnu-strip'
+pkgconfig = 'pkg-config'
+
+[built-in options]
+c_args = ['-O3', '-march=armv8-a', '-mcpu=cortex-a53', '-fPIC', '-ftls-model=global-dynamic']
+
+[host_machine]
+system = 'linux'
+cpu_family = 'aarch64'
+cpu = 'cortex-a53'
+endian = 'little'
+EOF
+    meson setup "$WORK_DIR/build-pixman" "$WORK_DIR/pixman" \
+      --cross-file "$MESON_CROSS" \
+      --prefix="$PREFIX" \
+      --libdir=lib \
+      --buildtype=release \
+      --default-library=static \
+      -Dtests=disabled \
+      -Dgtk=disabled \
+      -Dlibpng=disabled \
+      -Dopenmp=disabled
+    ninja -C "$WORK_DIR/build-pixman" install
+
+    # 5c. Guard null retro_variable.value & audio callback teardown race in EasyRPG libretro glue
+    python3 - "$SRC_DIR" <<'PY'
+from pathlib import Path
+import sys
+src = Path(sys.argv[1])
+
+ui_cpp = src / "src/platform/libretro/ui.cpp"
+ui_txt = ui_cpp.read_text(encoding="utf-8")
+old_ui = 'Player::debug_flag = strcmp(debug.value, "Enabled") == 0;'
+new_ui = 'Player::debug_flag = debug.value && strcmp(debug.value, "Enabled") == 0;'
+if old_ui in ui_txt:
+    ui_cpp.write_text(ui_txt.replace(old_ui, new_ui, 1), encoding="utf-8")
+
+audio_cpp = src / "src/platform/libretro/audio.cpp"
+audio_txt = audio_cpp.read_text(encoding="utf-8")
+old_cb = "if (!enable_audio)\n\t\treturn;"
+new_cb = "if (!enable_audio || !instance || !mutex || !RenderAudioFrames)\n\t\treturn;"
+if old_cb in audio_txt:
+    audio_txt = audio_txt.replace(old_cb, new_cb, 1)
+old_dtor = "LibretroAudio::~LibretroAudio() {\n\tslock_free(mutex);"
+new_dtor = "LibretroAudio::~LibretroAudio() {\n\tenable_audio = false;\n\tinstance = nullptr;\n\tslock_free(mutex);"
+if old_dtor in audio_txt:
+    audio_txt = audio_txt.replace(old_dtor, new_dtor, 1)
+audio_cpp.write_text(audio_txt, encoding="utf-8")
+PY
+
     # 6. Build EasyRPG Player libretro core linking all non-base deps statically
     cmake -S "$SRC_DIR" -B "$WORK_DIR/build" -G Ninja \
       -DCMAKE_TOOLCHAIN_FILE="$TOOLCHAIN" \
