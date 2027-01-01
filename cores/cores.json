@@ -47,7 +47,7 @@
     "description": "User-friendly DOS core with direct .zip/.dosz launching, automatic gamepad mapping, and save states.",
     "platforms": ["dos"],
     "core_filename": "dosbox_pure_libretro.so",
-    "upstream_repo": "https://github.com/schellingb/dosbox-pure.git"
+    "upstream_repo": "https://codeberg.org/schelling/dosbox-pure.git"
   },
   "fake08": {
     "id": "core-fake08",
