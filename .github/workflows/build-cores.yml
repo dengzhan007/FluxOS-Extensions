@@ -1,0 +1,126 @@
+name: Build Core .fxp Packs (Pocket AIS aarch64)
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      core:
+        description: "Build a single core key or 'all'"
+        required: false
+        default: "all"
+        type: choice
+        options:
+          - all
+          - melondsds
+          - mgba
+          - arq_gba
+          - gpsp
+          - dosbox_pure
+          - fake08
+          - easyrpg
+          - scummvm
+
+permissions:
+  contents: read
+
+jobs:
+  build-core:
+    name: Build ${{ matrix.core }} (aarch64)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        core:
+          - melondsds
+          - mgba
+          - arq_gba
+          - gpsp
+          - dosbox_pure
+          - fake08
+          - easyrpg
+          - scummvm
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.core == 'all' || inputs.core == matrix.core }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install aarch64 cross-compile toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            gcc-aarch64-linux-gnu \
+            g++-aarch64-linux-gnu \
+            binutils-aarch64-linux-gnu \
+            cmake \
+            ninja-build \
+            pkg-config \
+            python3 \
+            git \
+            zip \
+            unzip
+
+      - name: Install arm64 static dev libraries (EasyRPG)
+        if: ${{ matrix.core == 'easyrpg' }}
+        run: |
+          sudo dpkg --add-architecture arm64
+          sudo sed -i 's/^deb /deb [arch=amd64] /g' /etc/apt/sources.list
+          cat <<'EOF' | sudo tee /etc/apt/sources.list.d/arm64-ports.list
+          deb [arch=arm64] http://ports.ubuntu.com/ubuntu-ports jammy main restricted universe multiverse
+          deb [arch=arm64] http://ports.ubuntu.com/ubuntu-ports jammy-updates main restricted universe multiverse
+          deb [arch=arm64] http://ports.ubuntu.com/ubuntu-ports jammy-security main restricted universe multiverse
+          EOF
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            zlib1g-dev:arm64 \
+            libpng-dev:arm64 \
+            libpixman-1-dev:arm64 \
+            libfmt-dev:arm64 \
+            libexpat1-dev:arm64
+
+      - name: Build and package .fxp
+        run: |
+          chmod +x scripts/build-core.sh
+          bash scripts/build-core.sh "${{ matrix.core }}" "$PWD/dist"
+
+      - name: Upload .fxp artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: fxp-${{ matrix.core }}
+          path: |
+            dist/*.fxp
+            dist/*.catalog.json
+          if-no-files-found: error
+
+  build-catalog:
+    name: Build catalog.json
+    needs: build-core
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download all .fxp artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: fxp-*
+          merge-multiple: true
+          path: dist
+
+      - name: Generate catalog.json
+        run: |
+          python3 scripts/build-catalog.py \
+            --dist-dir dist \
+            --out dist/catalog.json \
+            --release-base-url "https://github.com/${{ github.repository }}/releases/latest/download"
+          cat dist/catalog.json
+
+      - name: Upload catalog + bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: fluxos-extensions-catalog
+          path: dist/catalog.json
+          if-no-files-found: error
