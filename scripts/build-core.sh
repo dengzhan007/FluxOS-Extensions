@@ -164,9 +164,10 @@ case "$CORE_KEY" in
       -DCMAKE_INSTALL_PREFIX="$PREFIX" \
       -DBUILD_SHARED_LIBS=OFF \
       -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
-      -DLIBLCF_ENABLE_ICU=OFF \
+      -DLIBLCF_WITH_ICU=OFF \
       -DLIBLCF_ENABLE_XML=OFF \
-      -DBUILD_TESTING=OFF
+      -DBUILD_TESTING=OFF \
+      -DCMAKE_FIND_LIBRARY_SUFFIXES=".a;.so"
     ninja -C "$WORK_DIR/build-liblcf" install
 
     cmake -S "$SRC_DIR" -B "$WORK_DIR/build" -G Ninja \
