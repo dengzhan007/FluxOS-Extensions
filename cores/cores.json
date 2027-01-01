@@ -85,5 +85,45 @@
     "platforms": ["scummvm"],
     "core_filename": "scummvm_libretro.so",
     "upstream_repo": "https://github.com/scummvm/scummvm.git"
+  },
+  "mupen64plus_next": {
+    "id": "core-mupen64plus-next",
+    "name": "Mupen64Plus-Next GLES3 (N64)",
+    "version": "1.0.0",
+    "kind": "core",
+    "description": "Nintendo 64 libretro core built with ARM64 dynarec and GLideN64 GLES3 tailored for Mali-G52 (replaces eMMC Vulkan-only build).",
+    "platforms": ["n64"],
+    "core_filename": "mupen64plus_next_libretro.so",
+    "upstream_repo": "https://github.com/libretro/mupen64plus-libretro-nx.git"
+  },
+  "fbneo": {
+    "id": "core-fbneo",
+    "name": "FinalBurn Neo (Arcade / NeoGeo / CPS)",
+    "version": "1.0.0",
+    "kind": "core",
+    "description": "Latest upstream FinalBurn Neo libretro core for CPS1/CPS2/CPS3, Neo Geo, and classic arcade titles.",
+    "platforms": ["fbneo", "arcade", "neogeo", "cps1", "cps2", "cps3"],
+    "core_filename": "fbneo_libretro.so",
+    "upstream_repo": "https://github.com/libretro/FBNeo.git"
+  },
+  "ppsspp": {
+    "id": "core-ppsspp",
+    "name": "PPSSPP Libretro GLES3 (PSP)",
+    "version": "1.0.0",
+    "kind": "core",
+    "description": "PlayStation Portable libretro core built with ARM64 JIT and Mali-G52 GLES2/GLES3 rendering.",
+    "platforms": ["psp"],
+    "core_filename": "ppsspp_libretro.so",
+    "upstream_repo": "https://github.com/hrydgard/ppsspp.git"
+  },
+  "yabasanshiro": {
+    "id": "core-yabasanshiro",
+    "name": "YabaSanshiro GLES3 (Sega Saturn)",
+    "version": "1.0.0",
+    "kind": "core",
+    "description": "Sega Saturn libretro core with ARM64 SH-2 dynarec and GLES3 hardware rendering for Mali-G52.",
+    "platforms": ["saturn"],
+    "core_filename": "yabasanshiro_libretro.so",
+    "upstream_repo": "https://github.com/libretro/yabause.git"
   }
 }

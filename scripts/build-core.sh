@@ -50,11 +50,15 @@ rm -rf "$SRC_DIR"
 
 clone_repo() {
   local recursive="${1:-0}"
-  if [[ "$recursive" == "1" ]]; then
-    git clone --depth 1 --recurse-submodules --shallow-submodules "$UPSTREAM_REPO" "$SRC_DIR"
-  else
-    git clone --depth 1 "$UPSTREAM_REPO" "$SRC_DIR"
+  local branch="${2:-}"
+  local args=(--depth 1)
+  if [[ -n "$branch" ]]; then
+    args+=(--branch "$branch")
   fi
+  if [[ "$recursive" == "1" ]]; then
+    args+=(--recurse-submodules --shallow-submodules)
+  fi
+  git clone "${args[@]}" "$UPSTREAM_REPO" "$SRC_DIR"
 }
 
 BUILT_SO=""
@@ -286,6 +290,92 @@ EOF
     BUILT_SO="$(find "$SRC_DIR/backends/platform/libretro" -name "$CORE_FILENAME" -type f | head -n 1)"
     ;;
 
+  mupen64plus_next)
+    clone_repo 0
+    make -C "$SRC_DIR" -j"$NPROC" \
+      CC="aarch64-linux-gnu-gcc -O3 -march=armv8-a -mcpu=cortex-a53" \
+      CXX="aarch64-linux-gnu-g++ -O3 -march=armv8-a -mcpu=cortex-a53" \
+      AS=aarch64-linux-gnu-as \
+      AR=aarch64-linux-gnu-ar \
+      platform=unix \
+      ARCH=aarch64 \
+      WITH_DYNAREC=aarch64 \
+      FORCE_GLES3=1 \
+      HAVE_NEON=0 \
+      HAVE_PARALLEL_RDP=0 \
+      HAVE_PARALLEL_RSP=0 \
+      HAVE_THR_AL=0 \
+      HAVE_LLE=0
+    BUILT_SO="$SRC_DIR/$CORE_FILENAME"
+    ;;
+
+  fbneo)
+    clone_repo 0
+    make -C "$SRC_DIR/src/burner/libretro" -j"$NPROC" \
+      CC="aarch64-linux-gnu-gcc -O3 -march=armv8-a -mcpu=cortex-a53" \
+      CXX="aarch64-linux-gnu-g++ -O3 -march=armv8-a -mcpu=cortex-a53" \
+      AR=aarch64-linux-gnu-ar \
+      platform=unix \
+      ARCH=arm64 \
+      USE_CYCLONE=0 \
+      USE_X64_DRC=0 \
+      USE_SPEEDHACKS=1
+    BUILT_SO="$SRC_DIR/src/burner/libretro/$CORE_FILENAME"
+    ;;
+
+  ppsspp)
+    clone_repo 1
+    cmake -S "$SRC_DIR" -B "$WORK_DIR/build" -G Ninja \
+      -DCMAKE_TOOLCHAIN_FILE="$TOOLCHAIN" \
+      -DCMAKE_BUILD_TYPE=Release \
+      -DLIBRETRO=ON \
+      -DARM64=ON \
+      -DUSING_GLES2=ON \
+      -DUSING_EGL=ON \
+      -DUSING_X11_VULKAN=OFF \
+      -DUSE_WAYLAND_WSI=OFF \
+      -DHEADLESS=OFF \
+      -DUNITTEST=OFF \
+      -DSIMULATOR=OFF \
+      -DANDROID=OFF \
+      -DUSE_DISCORD=OFF \
+      -DUSE_SYSTEM_ZLIB=OFF \
+      -DUSE_SYSTEM_LIBZIP=OFF \
+      -DUSE_SYSTEM_ZSTD=OFF \
+      -DUSE_SYSTEM_SNAPPY=OFF \
+      -DUSE_SYSTEM_MINIUPNPC=OFF \
+      -DUSE_SYSTEM_FFMPEG=OFF \
+      -DUSE_SYSTEM_LIBPNG=OFF
+    ninja -C "$WORK_DIR/build" ppsspp_libretro
+    BUILT_SO="$(find "$WORK_DIR/build" -name "$CORE_FILENAME" -type f | head -n 1)"
+    ;;
+
+  yabasanshiro)
+    clone_repo 0 yabasanshiro
+    # Upstream Makefile inspects host uname -m/-a under platform=unix (adds x86 -mfpmath=sse on x86_64 runners).
+    # Force aarch64 host-arch detection so cross-compilation selects ARM64 flags/dynarec and drops x86 SSE flags.
+    for mf in "$SRC_DIR/yabause/src/libretro/Makefile" "$SRC_DIR/yabause/src/libretro/Makefile.common"; do
+      if [[ -f "$mf" ]]; then
+        sed -i -E \
+          -e 's/\$\(shell uname -m\)/aarch64/g' \
+          -e 's/`uname -m`/aarch64/g' \
+          -e 's/\$\(shell uname -a\)/Linux aarch64 GNU\/Linux/g' \
+          -e 's/-mfpmath=sse//g' \
+          "$mf"
+      fi
+    done
+    make -C "$SRC_DIR/yabause/src/libretro" -j"$NPROC" \
+      CC="aarch64-linux-gnu-gcc -O3 -march=armv8-a -mcpu=cortex-a53" \
+      CXX="aarch64-linux-gnu-g++ -O3 -march=armv8-a -mcpu=cortex-a53" \
+      AR=aarch64-linux-gnu-ar \
+      platform=unix \
+      ARCH=aarch64 \
+      FORCE_GLES=1 \
+      HAVE_GLES=1 \
+      DYNAREC_DEVMIYAX=1
+    BUILT_SO="$SRC_DIR/yabause/src/libretro/$CORE_FILENAME"
+    ;;
+
   *)
     echo "ERROR: unsupported core key: $CORE_KEY" >&2
     exit 1
@@ -307,7 +397,7 @@ BAD_LIBS=""
 while IFS= read -r lib; do
   [[ -z "$lib" ]] && continue
   case "$lib" in
-    libc.so.*|libm.so.*|libstdc++.so.*|libgcc_s.so.*|ld-linux-aarch64.so.*|libpthread.so.*|libdl.so.*|librt.so.*) ;;
+    libc.so.*|libm.so.*|libstdc++.so.*|libgcc_s.so.*|ld-linux-aarch64.so.*|libpthread.so.*|libdl.so.*|librt.so.*|libGLESv2.so.*|libEGL.so.*) ;;
     *) BAD_LIBS="${BAD_LIBS} ${lib}" ;;
   esac
 done <<< "$NEEDED_LIBS"
