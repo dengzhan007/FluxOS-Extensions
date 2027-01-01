@@ -8,19 +8,20 @@ on:
   workflow_dispatch:
     inputs:
       core:
-        description: "Build a single core key or 'all'"
+        description: "Build default Batch 1 (4 cores), all (8 cores), or a single core key"
         required: false
-        default: "all"
+        default: "default"
         type: choice
         options:
+          - default
           - all
           - melondsds
-          - mgba
           - arq_gba
           - gpsp
+          - easyrpg
+          - mgba
           - dosbox_pure
           - fake08
-          - easyrpg
           - scummvm
 
 concurrency:
@@ -39,8 +40,10 @@ jobs:
     steps:
       - id: set-matrix
         run: |
-          REQ="${{ inputs.core || 'all' }}"
-          if [[ "$REQ" == "all" || -z "$REQ" ]]; then
+          REQ="${{ inputs.core || 'default' }}"
+          if [[ "$REQ" == "default" || -z "$REQ" ]]; then
+            echo 'matrix=["melondsds","arq_gba","gpsp","easyrpg"]' >> "$GITHUB_OUTPUT"
+          elif [[ "$REQ" == "all" ]]; then
             echo 'matrix=["melondsds","mgba","arq_gba","gpsp","dosbox_pure","fake08","easyrpg","scummvm"]' >> "$GITHUB_OUTPUT"
           else
             echo "matrix=[\"$REQ\"]" >> "$GITHUB_OUTPUT"
