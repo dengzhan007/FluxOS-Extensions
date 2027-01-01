@@ -168,7 +168,35 @@ case "$CORE_KEY" in
       -DFMT_DOC=OFF
     ninja -C "$WORK_DIR/build-fmt" install
 
-    # 2. Build static inih + INIReader (-fPIC) into PREFIX
+    # 2. Build static expat (-fPIC) into PREFIX
+    git clone --depth 1 --branch R_2_6_4 https://github.com/libexpat/libexpat.git "$WORK_DIR/libexpat"
+    cmake -S "$WORK_DIR/libexpat/expat" -B "$WORK_DIR/build-expat" -G Ninja \
+      -DCMAKE_TOOLCHAIN_FILE="$TOOLCHAIN" \
+      -DCMAKE_BUILD_TYPE=Release \
+      -DCMAKE_INSTALL_PREFIX="$PREFIX" \
+      -DBUILD_SHARED_LIBS=OFF \
+      -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+      -DEXPAT_BUILD_TOOLS=OFF \
+      -DEXPAT_BUILD_EXAMPLES=OFF \
+      -DEXPAT_BUILD_TESTS=OFF \
+      -DEXPAT_BUILD_DOCS=OFF
+    ninja -C "$WORK_DIR/build-expat" install
+
+    # 3. Build static libpng (-fPIC) into PREFIX
+    git clone --depth 1 --branch v1.6.44 https://github.com/pnggroup/libpng.git "$WORK_DIR/libpng"
+    cmake -S "$WORK_DIR/libpng" -B "$WORK_DIR/build-png" -G Ninja \
+      -DCMAKE_TOOLCHAIN_FILE="$TOOLCHAIN" \
+      -DCMAKE_BUILD_TYPE=Release \
+      -DCMAKE_INSTALL_PREFIX="$PREFIX" \
+      -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+      -DPNG_SHARED=OFF \
+      -DPNG_STATIC=ON \
+      -DPNG_TESTS=OFF \
+      -DPNG_TOOLS=OFF \
+      -DZLIB_USE_STATIC_LIBS=ON
+    ninja -C "$WORK_DIR/build-png" install
+
+    # 4. Build static inih + INIReader (-fPIC) into PREFIX
     git clone --depth 1 --branch r58 https://github.com/benhoyt/inih.git "$WORK_DIR/inih"
     aarch64-linux-gnu-gcc -O3 -march=armv8-a -mcpu=cortex-a53 -fPIC \
       -c "$WORK_DIR/inih/ini.c" -o "$WORK_DIR/inih/ini.o"
@@ -203,7 +231,7 @@ Libs: -L\${libdir} -lINIReader
 Cflags: -I\${includedir}
 EOF
 
-    # 3. Build static liblcf into PREFIX (XML/expat and ICU disabled)
+    # 5. Build static liblcf into PREFIX
     git clone --depth 1 https://github.com/EasyRPG/liblcf.git "$WORK_DIR/liblcf"
     cmake -S "$WORK_DIR/liblcf" -B "$WORK_DIR/build-liblcf" -G Ninja \
       -DCMAKE_TOOLCHAIN_FILE="$TOOLCHAIN" \
@@ -213,12 +241,11 @@ EOF
       -DBUILD_SHARED_LIBS=OFF \
       -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
       -DLIBLCF_WITH_ICU=OFF \
-      -DLIBLCF_ENABLE_XML=OFF \
       -DBUILD_TESTING=OFF \
       -DCMAKE_FIND_LIBRARY_SUFFIXES=".a;.so"
     ninja -C "$WORK_DIR/build-liblcf" install
 
-    # 4. Build EasyRPG Player libretro core linking all non-base deps statically
+    # 6. Build EasyRPG Player libretro core linking all non-base deps statically
     cmake -S "$SRC_DIR" -B "$WORK_DIR/build" -G Ninja \
       -DCMAKE_TOOLCHAIN_FILE="$TOOLCHAIN" \
       -DCMAKE_BUILD_TYPE=Release \
