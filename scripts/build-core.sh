@@ -276,7 +276,6 @@ EOF
       --buildtype=release \
       --default-library=static \
       -Dtests=disabled \
-      -Ddemos=disabled \
       -Dgtk=disabled \
       -Dlibpng=disabled \
       -Dopenmp=disabled
