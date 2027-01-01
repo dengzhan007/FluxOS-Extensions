@@ -352,6 +352,18 @@ EOF
 
   yabasanshiro)
     clone_repo 0 yabasanshiro
+    # Upstream Makefile inspects host uname -m/-a under platform=unix (adds x86 -mfpmath=sse on x86_64 runners).
+    # Force aarch64 host-arch detection so cross-compilation selects ARM64 flags/dynarec and drops x86 SSE flags.
+    for mf in "$SRC_DIR/yabause/src/libretro/Makefile" "$SRC_DIR/yabause/src/libretro/Makefile.common"; do
+      if [[ -f "$mf" ]]; then
+        sed -i -E \
+          -e 's/\$\(shell uname -m\)/aarch64/g' \
+          -e 's/`uname -m`/aarch64/g' \
+          -e 's/\$\(shell uname -a\)/Linux aarch64 GNU\/Linux/g' \
+          -e 's/-mfpmath=sse//g' \
+          "$mf"
+      fi
+    done
     make -C "$SRC_DIR/yabause/src/libretro" -j"$NPROC" \
       CC="aarch64-linux-gnu-gcc -O3 -march=armv8-a -mcpu=cortex-a53" \
       CXX="aarch64-linux-gnu-g++ -O3 -march=armv8-a -mcpu=cortex-a53" \
