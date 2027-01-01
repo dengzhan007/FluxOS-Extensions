@@ -200,7 +200,9 @@ case "$CORE_KEY" in
     make -C "$SRC_DIR/backends/platform/libretro" -j"$NPROC" \
       CC=aarch64-linux-gnu-gcc \
       CXX=aarch64-linux-gnu-g++ \
-      AR=aarch64-linux-gnu-ar \
+      AR="aarch64-linux-gnu-ar cru" \
+      RANLIB=aarch64-linux-gnu-ranlib \
+      STRIP=aarch64-linux-gnu-strip \
       platform=unix \
       ARCH=aarch64 \
       USE_CLOUD=0
