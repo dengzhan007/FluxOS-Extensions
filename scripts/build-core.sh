@@ -105,7 +105,8 @@ case "$CORE_KEY" in
     clone_repo 1
     cmake -S "$SRC_DIR" -B "$WORK_DIR/build" -G Ninja \
       -DCMAKE_TOOLCHAIN_FILE="$TOOLCHAIN" \
-      -DCMAKE_BUILD_TYPE=Release
+      -DCMAKE_BUILD_TYPE=Release \
+      -DZLIB_USE_STATIC_LIBS=ON
     ninja -C "$WORK_DIR/build"
     BUILT_SO="$(find "$WORK_DIR/build" -name "$CORE_FILENAME" -type f | head -n 1)"
     ;;
@@ -113,39 +114,33 @@ case "$CORE_KEY" in
   gpsp)
     clone_repo 0
     make -C "$SRC_DIR" -j"$NPROC" \
-      CC=aarch64-linux-gnu-gcc \
-      CXX=aarch64-linux-gnu-g++ \
+      CC="aarch64-linux-gnu-gcc -O3 -march=armv8-a -mcpu=cortex-a53" \
+      CXX="aarch64-linux-gnu-g++ -O3 -march=armv8-a -mcpu=cortex-a53" \
       AR=aarch64-linux-gnu-ar \
       platform=unix \
       HAVE_DYNAREC=1 \
       CPU_ARCH=arm64 \
-      ARCH=arm64 \
-      CFLAGS="-O3 -march=armv8-a -mcpu=cortex-a53 -fPIC"
+      ARCH=arm64
     BUILT_SO="$SRC_DIR/$CORE_FILENAME"
     ;;
 
   dosbox_pure)
     clone_repo 0
     make -C "$SRC_DIR" -j"$NPROC" \
-      CC=aarch64-linux-gnu-gcc \
-      CXX=aarch64-linux-gnu-g++ \
+      CC="aarch64-linux-gnu-gcc -O3 -march=armv8-a -mcpu=cortex-a53" \
+      CXX="aarch64-linux-gnu-g++ -O3 -march=armv8-a -mcpu=cortex-a53" \
       AR=aarch64-linux-gnu-ar \
-      platform=unix \
-      CPU=arm64 \
-      CFLAGS="-O3 -march=armv8-a -mcpu=cortex-a53" \
-      CXXFLAGS="-O3 -march=armv8-a -mcpu=cortex-a53"
+      BUILD=RELEASE
     BUILT_SO="$SRC_DIR/$CORE_FILENAME"
     ;;
 
   fake08)
     clone_repo 1
     make -C "$SRC_DIR/platform/libretro" -j"$NPROC" \
-      CC=aarch64-linux-gnu-gcc \
-      CXX=aarch64-linux-gnu-g++ \
+      CC="aarch64-linux-gnu-gcc -O3 -march=armv8-a -mcpu=cortex-a53" \
+      CXX="aarch64-linux-gnu-g++ -O3 -march=armv8-a -mcpu=cortex-a53" \
       AR=aarch64-linux-gnu-ar \
-      platform=unix \
-      CFLAGS="-O3 -march=armv8-a -mcpu=cortex-a53" \
-      CXXFLAGS="-O3 -march=armv8-a -mcpu=cortex-a53"
+      platform=unix
     BUILT_SO="$SRC_DIR/platform/libretro/$CORE_FILENAME"
     ;;
 
@@ -153,6 +148,9 @@ case "$CORE_KEY" in
     clone_repo 1
     PREFIX="$WORK_DIR/arm64-prefix"
     mkdir -p "$PREFIX"
+
+    export PKG_CONFIG_PATH="$PREFIX/lib/pkgconfig:/usr/lib/aarch64-linux-gnu/pkgconfig:/usr/share/pkgconfig"
+    export PKG_CONFIG_LIBDIR="$PKG_CONFIG_PATH"
 
     # Build static liblcf into PREFIX so easyrpg_libretro.so has zero external liblcf.so dep
     git clone --depth 1 https://github.com/EasyRPG/liblcf.git "$WORK_DIR/liblcf"
@@ -166,9 +164,6 @@ case "$CORE_KEY" in
       -DLIBLCF_ENABLE_XML=OFF \
       -DBUILD_TESTING=OFF
     ninja -C "$WORK_DIR/build-liblcf" install
-
-    export PKG_CONFIG_PATH="$PREFIX/lib/pkgconfig:/usr/lib/aarch64-linux-gnu/pkgconfig:/usr/share/pkgconfig"
-    export PKG_CONFIG_LIBDIR="$PKG_CONFIG_PATH"
 
     cmake -S "$SRC_DIR" -B "$WORK_DIR/build" -G Ninja \
       -DCMAKE_TOOLCHAIN_FILE="$TOOLCHAIN" \
