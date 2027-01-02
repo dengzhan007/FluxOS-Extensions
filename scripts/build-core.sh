@@ -545,11 +545,19 @@ PY
 
   beetle_pce_fast|beetle_wswan|beetle_ngp|beetle_supergrafx|beetle_vb|beetle_pcfx)
     clone_repo 0
+    # Prevent host x86_64 uname -m detection from enabling -DARCH_X86 inline asm during aarch64 cross-compile
+    if [[ -f "$SRC_DIR/Makefile" ]]; then
+      sed -i -E \
+        -e 's/\$\(shell uname -m\)/aarch64/g' \
+        -e 's/`uname -m`/aarch64/g' \
+        "$SRC_DIR/Makefile"
+    fi
     make -C "$SRC_DIR" -j"$NPROC" \
       CC="aarch64-linux-gnu-gcc -O3 -march=armv8-a -mcpu=cortex-a53" \
       CXX="aarch64-linux-gnu-g++ -O3 -march=armv8-a -mcpu=cortex-a53" \
       AR=aarch64-linux-gnu-ar \
-      platform=unix
+      platform=unix \
+      ARCH=aarch64
     MEDNAFEN_SO="$SRC_DIR/mednafen_${CORE_KEY#beetle_}_libretro.so"
     if [[ ! -f "$SRC_DIR/$CORE_FILENAME" && -f "$MEDNAFEN_SO" ]]; then
       cp "$MEDNAFEN_SO" "$SRC_DIR/$CORE_FILENAME"
@@ -603,7 +611,8 @@ PY
     ;;
 
   stella)
-    clone_repo 0
+    # Pin Stella 6.7.1 (C++17) for Ubuntu 22.04 GCC 11 cross-compiler (7.x requires C++23 <format>)
+    clone_repo 0 6.7.1
     make -C "$SRC_DIR/src/os/libretro" -j"$NPROC" \
       CC="aarch64-linux-gnu-gcc -O3 -march=armv8-a -mcpu=cortex-a53" \
       CXX="aarch64-linux-gnu-g++ -O3 -march=armv8-a -mcpu=cortex-a53" \
