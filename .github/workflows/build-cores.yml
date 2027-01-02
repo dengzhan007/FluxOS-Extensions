@@ -156,10 +156,10 @@ jobs:
             zip \
             unzip
 
-      - name: Install SameBoy Boot ROM assembler (rgbds)
+      - name: Install host build deps for SameBoy rgbds
         if: ${{ matrix.core == 'sameboy' }}
         run: |
-          sudo apt-get install -y --no-install-recommends rgbds
+          sudo apt-get install -y --no-install-recommends bison flex libpng-dev
 
       - name: Install arm64 dev libraries (zlib / pixman / GLES)
         if: ${{ matrix.core == 'easyrpg' || matrix.core == 'arq_gba' || matrix.core == 'mupen64plus_next' || matrix.core == 'ppsspp' || matrix.core == 'yabasanshiro' || matrix.core == 'flycast' || matrix.core == 'swanstation' || matrix.core == 'parallel_n64' }}
