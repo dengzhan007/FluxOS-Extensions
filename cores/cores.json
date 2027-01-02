@@ -122,7 +122,7 @@
     "version": "1.0.0",
     "kind": "core",
     "description": "Sega Saturn libretro core with ARM64 SH-2 dynarec and GLES3 hardware rendering for Mali-G52.",
-    "platforms": ["saturn"],
+    "platforms": ["saturn", "ss"],
     "core_filename": "yabasanshiro_libretro.so",
     "upstream_repo": "https://github.com/libretro/yabause.git"
   },
@@ -225,5 +225,135 @@
     "platforms": ["mame", "arcade"],
     "core_filename": "mame2003_plus_libretro.so",
     "upstream_repo": "https://github.com/libretro/mame2003-plus-libretro.git"
+  },
+  "beetle_wswan": {
+    "id": "core-beetle-wswan",
+    "name": "Beetle WonderSwan (WS / WSC)",
+    "version": "1.0.0",
+    "kind": "core",
+    "description": "Mednafen-based Bandai WonderSwan and WonderSwan Color libretro core with automatic orientation support.",
+    "platforms": ["ws", "wsc"],
+    "core_filename": "beetle_wswan_libretro.so",
+    "upstream_repo": "https://github.com/libretro/beetle-wswan-libretro.git"
+  },
+  "beetle_ngp": {
+    "id": "core-beetle-ngp",
+    "name": "Beetle NeoPop (Neo Geo Pocket / Color)",
+    "version": "1.0.0",
+    "kind": "core",
+    "description": "High-accuracy SNK Neo Geo Pocket and Neo Geo Pocket Color libretro core.",
+    "platforms": ["ngp"],
+    "core_filename": "beetle_ngp_libretro.so",
+    "upstream_repo": "https://github.com/libretro/beetle-ngp-libretro.git"
+  },
+  "beetle_supergrafx": {
+    "id": "core-beetle-supergrafx",
+    "name": "Beetle SuperGrafx (PC Engine SuperGrafx)",
+    "version": "1.0.0",
+    "kind": "core",
+    "description": "Mednafen-based NEC PC Engine SuperGrafx libretro core.",
+    "platforms": ["supergrafx"],
+    "core_filename": "beetle_supergrafx_libretro.so",
+    "upstream_repo": "https://github.com/libretro/beetle-supergrafx-libretro.git"
+  },
+  "beetle_vb": {
+    "id": "core-beetle-vb",
+    "name": "Beetle VB (Virtual Boy)",
+    "version": "1.0.0",
+    "kind": "core",
+    "description": "Mednafen-based Nintendo Virtual Boy libretro core with customizable palette modes.",
+    "platforms": ["vb"],
+    "core_filename": "beetle_vb_libretro.so",
+    "upstream_repo": "https://github.com/libretro/beetle-vb-libretro.git"
+  },
+  "beetle_pcfx": {
+    "id": "core-beetle-pcfx",
+    "name": "Beetle PC-FX (NEC PC-FX)",
+    "version": "1.0.0",
+    "kind": "core",
+    "description": "Mednafen-based NEC PC-FX CD console libretro core supporting CHD and CUE images.",
+    "platforms": ["pcfx"],
+    "core_filename": "beetle_pcfx_libretro.so",
+    "upstream_repo": "https://github.com/libretro/beetle-pcfx-libretro.git"
+  },
+  "handy": {
+    "id": "core-handy",
+    "name": "Handy (Atari Lynx)",
+    "version": "1.0.0",
+    "kind": "core",
+    "description": "Atari Lynx handheld libretro core with full-speed performance on RK3562.",
+    "platforms": ["lynx"],
+    "core_filename": "handy_libretro.so",
+    "upstream_repo": "https://github.com/libretro/libretro-handy.git"
+  },
+  "pokemini": {
+    "id": "core-pokemini",
+    "name": "PokeMini (Pokémon Mini)",
+    "version": "1.0.0",
+    "kind": "core",
+    "description": "Nintendo Pokémon Mini handheld libretro core with LCD filter and rumble support.",
+    "platforms": ["pokemini"],
+    "core_filename": "pokemini_libretro.so",
+    "upstream_repo": "https://github.com/libretro/PokeMini.git"
+  },
+  "stella": {
+    "id": "core-stella",
+    "name": "Stella (Atari 2600)",
+    "version": "1.0.0",
+    "kind": "core",
+    "description": "High-accuracy Atari 2600 VCS libretro core.",
+    "platforms": ["atari2600"],
+    "core_filename": "stella_libretro.so",
+    "upstream_repo": "https://github.com/stella-emu/stella.git"
+  },
+  "a5200": {
+    "id": "core-a5200",
+    "name": "a5200 (Atari 5200)",
+    "version": "1.0.0",
+    "kind": "core",
+    "description": "Atari 5200 SuperSystem libretro core.",
+    "platforms": ["atari5200"],
+    "core_filename": "a5200_libretro.so",
+    "upstream_repo": "https://github.com/libretro/a5200.git"
+  },
+  "prosystem": {
+    "id": "core-prosystem",
+    "name": "ProSystem (Atari 7800)",
+    "version": "1.0.0",
+    "kind": "core",
+    "description": "Atari 7800 ProSystem libretro core.",
+    "platforms": ["atari7800"],
+    "core_filename": "prosystem_libretro.so",
+    "upstream_repo": "https://github.com/libretro/prosystem-libretro.git"
+  },
+  "bluemsx": {
+    "id": "core-bluemsx",
+    "name": "blueMSX (MSX / MSX2)",
+    "version": "1.0.0",
+    "kind": "core",
+    "description": "Comprehensive MSX, MSX2, MSX2+, and ColecoVision libretro core.",
+    "platforms": ["msx"],
+    "core_filename": "bluemsx_libretro.so",
+    "upstream_repo": "https://github.com/libretro/blueMSX-libretro.git"
+  },
+  "opera": {
+    "id": "core-opera",
+    "name": "Opera (3DO Interactive Multiplayer)",
+    "version": "1.0.0",
+    "kind": "core",
+    "description": "3DO libretro core (4DO successor) supporting ISO/CHD/CUE disc images.",
+    "platforms": ["3do"],
+    "core_filename": "opera_libretro.so",
+    "upstream_repo": "https://github.com/libretro/opera-libretro.git"
+  },
+  "neocd": {
+    "id": "core-neocd",
+    "name": "NeoCD (SNK Neo Geo CD)",
+    "version": "1.0.0",
+    "kind": "core",
+    "description": "Dedicated SNK Neo Geo CD libretro core with CHD support and fast CD loading.",
+    "platforms": ["neogeocd"],
+    "core_filename": "neocd_libretro.so",
+    "upstream_repo": "https://github.com/libretro/neocd_libretro.git"
   }
 }

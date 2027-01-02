@@ -543,15 +543,29 @@ PY
     BUILT_SO="$(find "$WORK_DIR/build" -name "$CORE_FILENAME" -type f | head -n 1)"
     ;;
 
-  beetle_pce_fast)
+  beetle_pce_fast|beetle_wswan|beetle_ngp|beetle_supergrafx|beetle_vb|beetle_pcfx)
     clone_repo 0
+    # Prevent host x86_64 uname detection from enabling -DARCH_X86 inline asm during aarch64 cross-compile
+    for mf in "$SRC_DIR/Makefile" "$SRC_DIR/Makefile.common"; do
+      if [[ -f "$mf" ]]; then
+        sed -i -E \
+          -e 's/\$\(shell uname -m\)/aarch64/g' \
+          -e 's/`uname -m`/aarch64/g' \
+          -e 's/\$\(shell uname -a\)/Linux aarch64 GNU\/Linux/g' \
+          -e 's/`uname -a`/Linux aarch64 GNU\/Linux/g' \
+          -e 's/-DARCH_X86//g' \
+          "$mf"
+      fi
+    done
     make -C "$SRC_DIR" -j"$NPROC" \
       CC="aarch64-linux-gnu-gcc -O3 -march=armv8-a -mcpu=cortex-a53" \
       CXX="aarch64-linux-gnu-g++ -O3 -march=armv8-a -mcpu=cortex-a53" \
       AR=aarch64-linux-gnu-ar \
-      platform=unix
-    if [[ ! -f "$SRC_DIR/$CORE_FILENAME" && -f "$SRC_DIR/mednafen_pce_fast_libretro.so" ]]; then
-      cp "$SRC_DIR/mednafen_pce_fast_libretro.so" "$SRC_DIR/$CORE_FILENAME"
+      platform=unix \
+      ARCH=aarch64
+    MEDNAFEN_SO="$SRC_DIR/mednafen_${CORE_KEY#beetle_}_libretro.so"
+    if [[ ! -f "$SRC_DIR/$CORE_FILENAME" && -f "$MEDNAFEN_SO" ]]; then
+      cp "$MEDNAFEN_SO" "$SRC_DIR/$CORE_FILENAME"
     fi
     BUILT_SO="$SRC_DIR/$CORE_FILENAME"
     ;;
@@ -579,6 +593,41 @@ PY
       platform=unix \
       ARCH=arm64
     BUILT_SO="$SRC_DIR/$CORE_FILENAME"
+    ;;
+
+  handy|a5200|prosystem|opera|neocd)
+    clone_repo 0
+    make -C "$SRC_DIR" -j"$NPROC" \
+      CC="aarch64-linux-gnu-gcc -O3 -march=armv8-a -mcpu=cortex-a53" \
+      CXX="aarch64-linux-gnu-g++ -O3 -march=armv8-a -mcpu=cortex-a53" \
+      AR=aarch64-linux-gnu-ar \
+      platform=unix
+    BUILT_SO="$SRC_DIR/$CORE_FILENAME"
+    ;;
+
+  pokemini|bluemsx)
+    clone_repo 0
+    make -C "$SRC_DIR" -f Makefile.libretro -j"$NPROC" \
+      CC="aarch64-linux-gnu-gcc -O3 -march=armv8-a -mcpu=cortex-a53" \
+      CXX="aarch64-linux-gnu-g++ -O3 -march=armv8-a -mcpu=cortex-a53" \
+      AR=aarch64-linux-gnu-ar \
+      platform=unix
+    BUILT_SO="$SRC_DIR/$CORE_FILENAME"
+    ;;
+
+  stella)
+    # Pin Stella 6.7.1 (C++17) for Ubuntu 22.04 GCC 11 cross-compiler (7.x requires C++23 <format>)
+    clone_repo 0 6.7.1
+    STELLA_DIR="$SRC_DIR/src/os/libretro"
+    if [[ ! -d "$STELLA_DIR" ]]; then
+      STELLA_DIR="$SRC_DIR/src/libretro"
+    fi
+    make -C "$STELLA_DIR" -j"$NPROC" \
+      CC="aarch64-linux-gnu-gcc -O3 -march=armv8-a -mcpu=cortex-a53" \
+      CXX="aarch64-linux-gnu-g++ -O3 -march=armv8-a -mcpu=cortex-a53" \
+      AR=aarch64-linux-gnu-ar \
+      platform=unix
+    BUILT_SO="$STELLA_DIR/$CORE_FILENAME"
     ;;
 
   *)
