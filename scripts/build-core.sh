@@ -463,7 +463,7 @@ PY
     BUILT_SO="$SRC_DIR/$CORE_FILENAME"
     ;;
 
-  genesis_plus_gx)
+  genesis_plus_gx|genesis_plus_gx_wide)
     clone_repo 0
     make -C "$SRC_DIR" -f Makefile.libretro -j"$NPROC" \
       CC="aarch64-linux-gnu-gcc -O3 -march=armv8-a -mcpu=cortex-a53" \
@@ -543,7 +543,7 @@ PY
     BUILT_SO="$(find "$WORK_DIR/build" -name "$CORE_FILENAME" -type f | head -n 1)"
     ;;
 
-  beetle_pce_fast|beetle_wswan|beetle_ngp|beetle_supergrafx|beetle_vb|beetle_pcfx)
+  beetle_pce_fast|beetle_pce|beetle_wswan|beetle_ngp|beetle_supergrafx|beetle_vb|beetle_pcfx|beetle_supafaust)
     clone_repo 0
     # Prevent host x86_64 uname detection from enabling -DARCH_X86 inline asm during aarch64 cross-compile
     for mf in "$SRC_DIR/Makefile" "$SRC_DIR/Makefile.common"; do
@@ -595,7 +595,7 @@ PY
     BUILT_SO="$SRC_DIR/$CORE_FILENAME"
     ;;
 
-  handy|a5200|prosystem|opera|neocd)
+  handy|a5200|prosystem|opera|neocd|quicknes|tgbdual)
     clone_repo 0
     make -C "$SRC_DIR" -j"$NPROC" \
       CC="aarch64-linux-gnu-gcc -O3 -march=armv8-a -mcpu=cortex-a53" \
@@ -628,6 +628,68 @@ PY
       AR=aarch64-linux-gnu-ar \
       platform=unix
     BUILT_SO="$STELLA_DIR/$CORE_FILENAME"
+    ;;
+
+  swanstation)
+    clone_repo 1
+    cmake -S "$SRC_DIR" -B "$WORK_DIR/build" -G Ninja \
+      -DCMAKE_TOOLCHAIN_FILE="$TOOLCHAIN" \
+      -DCMAKE_BUILD_TYPE=Release \
+      -DENABLE_VULKAN=OFF \
+      -DENABLE_X11=OFF \
+      -DENABLE_WAYLAND=OFF \
+      -DBUILD_TESTS=OFF
+    ninja -C "$WORK_DIR/build"
+    BUILT_SO="$(find "$WORK_DIR/build" -name "$CORE_FILENAME" -type f | head -n 1)"
+    ;;
+
+  snes9x|nestopia)
+    clone_repo 0
+    make -C "$SRC_DIR/libretro" -j"$NPROC" \
+      CC="aarch64-linux-gnu-gcc -O3 -march=armv8-a -mcpu=cortex-a53" \
+      CXX="aarch64-linux-gnu-g++ -O3 -march=armv8-a -mcpu=cortex-a53" \
+      AR=aarch64-linux-gnu-ar \
+      platform=unix
+    BUILT_SO="$SRC_DIR/libretro/$CORE_FILENAME"
+    ;;
+
+  snes9x2005_plus)
+    clone_repo 0
+    make -C "$SRC_DIR" -j"$NPROC" \
+      CC="aarch64-linux-gnu-gcc -O3 -march=armv8-a -mcpu=cortex-a53" \
+      CXX="aarch64-linux-gnu-g++ -O3 -march=armv8-a -mcpu=cortex-a53" \
+      AR=aarch64-linux-gnu-ar \
+      USE_BLARGG_APU=1 \
+      platform=unix
+    BUILT_SO="$SRC_DIR/$CORE_FILENAME"
+    ;;
+
+  sameboy)
+    clone_repo 0
+    make -C "$SRC_DIR/libretro" -j"$NPROC" \
+      CC="aarch64-linux-gnu-gcc -O3 -march=armv8-a -mcpu=cortex-a53" \
+      AR=aarch64-linux-gnu-ar \
+      platform=unix
+    BUILT_SO="$SRC_DIR/libretro/$CORE_FILENAME"
+    ;;
+
+  parallel_n64)
+    clone_repo 0
+    make -C "$SRC_DIR" -j"$NPROC" \
+      CC="aarch64-linux-gnu-gcc -O3 -march=armv8-a -mcpu=cortex-a53" \
+      CXX="aarch64-linux-gnu-g++ -O3 -march=armv8-a -mcpu=cortex-a53" \
+      AS=aarch64-linux-gnu-as \
+      AR=aarch64-linux-gnu-ar \
+      platform=unix \
+      ARCH=aarch64 \
+      WITH_DYNAREC=aarch64 \
+      HAVE_OPENGLES3=1 \
+      FORCE_GLES3=1 \
+      HAVE_NEON=0 \
+      HAVE_PARALLEL=0 \
+      HAVE_PARALLEL_RSP=0 \
+      HAVE_THR_AL=0
+    BUILT_SO="$SRC_DIR/$CORE_FILENAME"
     ;;
 
   *)
