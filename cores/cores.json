@@ -355,5 +355,115 @@
     "platforms": ["neogeocd"],
     "core_filename": "neocd_libretro.so",
     "upstream_repo": "https://github.com/libretro/neocd_libretro.git"
+  },
+  "swanstation": {
+    "id": "core-swanstation",
+    "name": "SwanStation GLES3 (PS1 High-Accuracy / PGXP)",
+    "version": "1.0.0",
+    "kind": "core",
+    "description": "High-accuracy PlayStation 1 libretro core (DuckStation fork) with PGXP geometry correction and Mali-G52 GLES3 upscaling.",
+    "platforms": ["ps1"],
+    "core_filename": "swanstation_libretro.so",
+    "upstream_repo": "https://github.com/libretro/swanstation.git"
+  },
+  "snes9x": {
+    "id": "core-snes9x",
+    "name": "Snes9x Latest (SFC / SNES / MSU-1)",
+    "version": "1.0.0",
+    "kind": "core",
+    "description": "Latest upstream Snes9x libretro core with full special-chip accuracy and MSU-1 CD-quality audio support.",
+    "platforms": ["sfc"],
+    "core_filename": "snes9x_libretro.so",
+    "upstream_repo": "https://github.com/snes9xgit/snes9x.git"
+  },
+  "snes9x2005_plus": {
+    "id": "core-snes9x2005-plus",
+    "name": "Snes9x 2005 Plus (SFC Ultra-Light)",
+    "version": "1.0.0",
+    "kind": "core",
+    "description": "Ultra-lightweight SNES libretro core with Blargg APU audio for maximum battery life and fast-forward headroom.",
+    "platforms": ["sfc"],
+    "core_filename": "snes9x2005_plus_libretro.so",
+    "upstream_repo": "https://github.com/libretro/snes9x2005.git"
+  },
+  "beetle_supafaust": {
+    "id": "core-beetle-supafaust",
+    "name": "Beetle Supafaust (SFC ARM64 Low-Latency)",
+    "version": "1.0.0",
+    "kind": "core",
+    "description": "Mednafen Faust-based SNES libretro core tuned for ARM64 handhelds with minimal input latency and multi-threaded PPU.",
+    "platforms": ["sfc"],
+    "core_filename": "mednafen_supafaust_libretro.so",
+    "upstream_repo": "https://github.com/libretro/supafaust.git"
+  },
+  "nestopia": {
+    "id": "core-nestopia",
+    "name": "Nestopia UE (FC / NES / FDS Accuracy)",
+    "version": "1.0.0",
+    "kind": "core",
+    "description": "High-accuracy NES / Famicom / FDS libretro core prized for authentic color palettes, audio fidelity, and VS. System support.",
+    "platforms": ["fc", "fds"],
+    "core_filename": "nestopia_libretro.so",
+    "upstream_repo": "https://github.com/libretro/nestopia.git"
+  },
+  "quicknes": {
+    "id": "core-quicknes",
+    "name": "QuickNES (FC / NES Ultra-Light)",
+    "version": "1.0.0",
+    "kind": "core",
+    "description": "Minimal-overhead NES libretro core ideal for low-power mode and high-speed fast-forward.",
+    "platforms": ["fc"],
+    "core_filename": "quicknes_libretro.so",
+    "upstream_repo": "https://github.com/libretro/QuickNES_Core.git"
+  },
+  "sameboy": {
+    "id": "core-sameboy",
+    "name": "SameBoy (GB / GBC / SGB Cycle-Accurate)",
+    "version": "1.0.0",
+    "kind": "core",
+    "description": "Cycle-accurate Game Boy / Game Boy Color libretro core with built-in open-source Boot ROMs and Super Game Boy borders.",
+    "platforms": ["gb", "gbc"],
+    "core_filename": "sameboy_libretro.so",
+    "upstream_repo": "https://github.com/libretro/SameBoy.git"
+  },
+  "tgbdual": {
+    "id": "core-tgbdual",
+    "name": "TGB Dual (GB / GBC Local 2P Link)",
+    "version": "1.0.0",
+    "kind": "core",
+    "description": "Dual-instance Game Boy / Game Boy Color libretro core supporting local two-player link-cable trading and battles.",
+    "platforms": ["gb", "gbc"],
+    "core_filename": "tgbdual_libretro.so",
+    "upstream_repo": "https://github.com/libretro/tgbdual-libretro.git"
+  },
+  "genesis_plus_gx_wide": {
+    "id": "core-genesis-plus-gx-wide",
+    "name": "Genesis Plus GX Wide (MD Widescreen)",
+    "version": "1.0.0",
+    "kind": "core",
+    "description": "Widescreen-hacked Genesis Plus GX libretro core expanding Mega Drive / Genesis horizontal viewport.",
+    "platforms": ["md", "segacd"],
+    "core_filename": "genesis_plus_gx_wide_libretro.so",
+    "upstream_repo": "https://github.com/libretro/Genesis-Plus-GX-Wide.git"
+  },
+  "parallel_n64": {
+    "id": "core-parallel-n64",
+    "name": "ParaLLEl N64 GLES3 (N64 Alternate)",
+    "version": "1.0.0",
+    "kind": "core",
+    "description": "Alternative Nintendo 64 libretro core with ARM64 dynarec and GLES3 plugins for ROMs with glitches on Mupen64Plus-Next.",
+    "platforms": ["n64"],
+    "core_filename": "parallel_n64_libretro.so",
+    "upstream_repo": "https://github.com/libretro/parallel-n64.git"
+  },
+  "beetle_pce": {
+    "id": "core-beetle-pce",
+    "name": "Beetle PCE (PC Engine / CD High-Accuracy)",
+    "version": "1.0.0",
+    "kind": "core",
+    "description": "High-accuracy Mednafen PC Engine / TurboGrafx-16 / SuperGrafx / CD libretro core for titles with glitches on Beetle PCE Fast.",
+    "platforms": ["pce", "pcecd", "supergrafx"],
+    "core_filename": "beetle_pce_libretro.so",
+    "upstream_repo": "https://github.com/libretro/beetle-pce-libretro.git"
   }
 }
