@@ -9,12 +9,13 @@ on:
   workflow_dispatch:
     inputs:
       core:
-        description: "Build batch4 (13 classic cores), batch3 (10 mainstream cores), all (35 cores), or a single core key"
+        description: "Build batch5 (11 multi-cores), batch4, batch3, all (46 cores), or a single core key"
         required: false
         default: "all"
         type: choice
         options:
           - all
+          - batch5
           - batch4
           - batch3
           - default
@@ -55,6 +56,17 @@ on:
           - bluemsx
           - opera
           - neocd
+          - swanstation
+          - snes9x
+          - snes9x2005_plus
+          - beetle_supafaust
+          - nestopia
+          - quicknes
+          - sameboy
+          - tgbdual
+          - genesis_plus_gx_wide
+          - parallel_n64
+          - beetle_pce
       publish_release:
         description: "Publish dist/*.fxp and dist/catalog.json to GitHub Releases (latest)"
         required: false
@@ -79,6 +91,7 @@ jobs:
     runs-on: ubuntu-22.04
     outputs:
       matrix: ${{ steps.set-matrix.outputs.matrix }}
+      is_partial: ${{ steps.set-matrix.outputs.is_partial }}
     steps:
       - id: set-matrix
         run: |
@@ -86,10 +99,15 @@ jobs:
           REQ="${{ inputs.core || '' }}"
           if [[ -z "$REQ" ]]; then
             if [[ "$EVENT" == "pull_request" ]]; then
-              REQ="batch4"
+              REQ="batch5"
             else
               REQ="all"
             fi
+          fi
+          if [[ "$REQ" == "all" ]]; then
+            echo 'is_partial=false' >> "$GITHUB_OUTPUT"
+          else
+            echo 'is_partial=true' >> "$GITHUB_OUTPUT"
           fi
           if [[ "$REQ" == "default" ]]; then
             echo 'matrix=["melondsds","arq_gba","gpsp","easyrpg","mupen64plus_next","fbneo","ppsspp","yabasanshiro"]' >> "$GITHUB_OUTPUT"
@@ -101,8 +119,10 @@ jobs:
             echo 'matrix=["gambatte","fceumm","snes9x2010","genesis_plus_gx","picodrive","pcsx_rearmed","flycast","beetle_pce_fast","fbalpha2012","mame2003_plus"]' >> "$GITHUB_OUTPUT"
           elif [[ "$REQ" == "batch4" ]]; then
             echo 'matrix=["beetle_wswan","beetle_ngp","beetle_supergrafx","beetle_vb","beetle_pcfx","handy","pokemini","stella","a5200","prosystem","bluemsx","opera","neocd"]' >> "$GITHUB_OUTPUT"
+          elif [[ "$REQ" == "batch5" ]]; then
+            echo 'matrix=["swanstation","snes9x","snes9x2005_plus","beetle_supafaust","nestopia","quicknes","sameboy","tgbdual","genesis_plus_gx_wide","parallel_n64","beetle_pce"]' >> "$GITHUB_OUTPUT"
           elif [[ "$REQ" == "all" ]]; then
-            echo 'matrix=["melondsds","mgba","arq_gba","gpsp","dosbox_pure","fake08","easyrpg","scummvm","mupen64plus_next","fbneo","ppsspp","yabasanshiro","gambatte","fceumm","snes9x2010","genesis_plus_gx","picodrive","pcsx_rearmed","flycast","beetle_pce_fast","fbalpha2012","mame2003_plus","beetle_wswan","beetle_ngp","beetle_supergrafx","beetle_vb","beetle_pcfx","handy","pokemini","stella","a5200","prosystem","bluemsx","opera","neocd"]' >> "$GITHUB_OUTPUT"
+            echo 'matrix=["melondsds","mgba","arq_gba","gpsp","dosbox_pure","fake08","easyrpg","scummvm","mupen64plus_next","fbneo","ppsspp","yabasanshiro","gambatte","fceumm","snes9x2010","genesis_plus_gx","picodrive","pcsx_rearmed","flycast","beetle_pce_fast","fbalpha2012","mame2003_plus","beetle_wswan","beetle_ngp","beetle_supergrafx","beetle_vb","beetle_pcfx","handy","pokemini","stella","a5200","prosystem","bluemsx","opera","neocd","swanstation","snes9x","snes9x2005_plus","beetle_supafaust","nestopia","quicknes","sameboy","tgbdual","genesis_plus_gx_wide","parallel_n64","beetle_pce"]' >> "$GITHUB_OUTPUT"
           else
             echo "matrix=[\"$REQ\"]" >> "$GITHUB_OUTPUT"
           fi
@@ -136,8 +156,13 @@ jobs:
             zip \
             unzip
 
+      - name: Install SameBoy Boot ROM assembler (rgbds)
+        if: ${{ matrix.core == 'sameboy' }}
+        run: |
+          sudo apt-get install -y --no-install-recommends rgbds
+
       - name: Install arm64 dev libraries (zlib / pixman / GLES)
-        if: ${{ matrix.core == 'easyrpg' || matrix.core == 'arq_gba' || matrix.core == 'mupen64plus_next' || matrix.core == 'ppsspp' || matrix.core == 'yabasanshiro' || matrix.core == 'flycast' }}
+        if: ${{ matrix.core == 'easyrpg' || matrix.core == 'arq_gba' || matrix.core == 'mupen64plus_next' || matrix.core == 'ppsspp' || matrix.core == 'yabasanshiro' || matrix.core == 'flycast' || matrix.core == 'swanstation' || matrix.core == 'parallel_n64' }}
         run: |
           sudo dpkg --add-architecture arm64
           sudo sed -i 's/^deb /deb [arch=amd64] /g' /etc/apt/sources.list
@@ -157,7 +182,7 @@ jobs:
               # Force static linking (.a) for arm64 zlib; pixman/fmt/inih/expat/libpng/liblcf are built -fPIC static from source
               sudo rm -f /usr/lib/aarch64-linux-gnu/libz.so
               ;;
-            mupen64plus_next|ppsspp|yabasanshiro|flycast)
+            mupen64plus_next|ppsspp|yabasanshiro|flycast|swanstation|parallel_n64)
               sudo apt-get install -y --no-install-recommends \
                 libgles2-mesa-dev:arm64 \
                 libegl1-mesa-dev:arm64 \
@@ -204,7 +229,7 @@ jobs:
 
   build-catalog:
     name: Build catalog.json & Publish Release
-    needs: [build-core, build-sync-extensions]
+    needs: [prepare, build-core, build-sync-extensions]
     runs-on: ubuntu-22.04
     steps:
       - name: Checkout repository
@@ -217,11 +242,30 @@ jobs:
           merge-multiple: true
           path: dist
 
+      - name: Fetch existing release catalog.json for incremental merge
+        if: ${{ needs.prepare.outputs.is_partial == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            TAG="${GITHUB_REF_NAME}"
+          else
+            TAG="${{ inputs.release_tag || 'v1.1.0' }}"
+          fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release download "$TAG" -p catalog.json -O /tmp/existing-catalog.json || true
+          fi
+
       - name: Generate catalog.json
         run: |
+          MERGE_ARGS=()
+          if [[ -f /tmp/existing-catalog.json ]]; then
+            MERGE_ARGS=(--merge-from /tmp/existing-catalog.json)
+          fi
           python3 scripts/build-catalog.py \
             --dist-dir dist \
             --out dist/catalog.json \
+            "${MERGE_ARGS[@]}" \
             --release-base-url "https://github.com/${{ github.repository }}/releases/latest/download"
           cat dist/catalog.json
 
