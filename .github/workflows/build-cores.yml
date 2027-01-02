@@ -5,18 +5,20 @@ on:
     branches: [main]
   push:
     branches: [main]
+    tags: ["v*"]
   workflow_dispatch:
     inputs:
       core:
-        description: "Build default (Batch 1 + Batch 2 = 8 cores), batch1, batch2, all (12 cores), or a single core key"
+        description: "Build batch3 (10 mainstream cores), default (Batch 1+2), all (22 cores), or a single core key"
         required: false
-        default: "default"
+        default: "all"
         type: choice
         options:
+          - all
+          - batch3
           - default
           - batch1
           - batch2
-          - all
           - melondsds
           - arq_gba
           - gpsp
@@ -29,13 +31,33 @@ on:
           - dosbox_pure
           - fake08
           - scummvm
+          - gambatte
+          - fceumm
+          - snes9x2010
+          - genesis_plus_gx
+          - picodrive
+          - pcsx_rearmed
+          - flycast
+          - beetle_pce_fast
+          - fbalpha2012
+          - mame2003_plus
+      publish_release:
+        description: "Publish dist/*.fxp and dist/catalog.json to GitHub Releases (latest)"
+        required: false
+        default: true
+        type: boolean
+      release_tag:
+        description: "Release tag name when publishing (e.g. v1.0.0)"
+        required: false
+        default: "v1.0.0"
+        type: string
 
 concurrency:
   group: build-cores-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   prepare:
@@ -46,15 +68,25 @@ jobs:
     steps:
       - id: set-matrix
         run: |
-          REQ="${{ inputs.core || 'default' }}"
-          if [[ "$REQ" == "default" || -z "$REQ" ]]; then
+          EVENT="${{ github.event_name }}"
+          REQ="${{ inputs.core || '' }}"
+          if [[ -z "$REQ" ]]; then
+            if [[ "$EVENT" == "pull_request" ]]; then
+              REQ="batch3"
+            else
+              REQ="all"
+            fi
+          fi
+          if [[ "$REQ" == "default" ]]; then
             echo 'matrix=["melondsds","arq_gba","gpsp","easyrpg","mupen64plus_next","fbneo","ppsspp","yabasanshiro"]' >> "$GITHUB_OUTPUT"
           elif [[ "$REQ" == "batch1" ]]; then
             echo 'matrix=["melondsds","arq_gba","gpsp","easyrpg"]' >> "$GITHUB_OUTPUT"
           elif [[ "$REQ" == "batch2" ]]; then
             echo 'matrix=["mupen64plus_next","fbneo","ppsspp","yabasanshiro"]' >> "$GITHUB_OUTPUT"
+          elif [[ "$REQ" == "batch3" ]]; then
+            echo 'matrix=["gambatte","fceumm","snes9x2010","genesis_plus_gx","picodrive","pcsx_rearmed","flycast","beetle_pce_fast","fbalpha2012","mame2003_plus"]' >> "$GITHUB_OUTPUT"
           elif [[ "$REQ" == "all" ]]; then
-            echo 'matrix=["melondsds","mgba","arq_gba","gpsp","dosbox_pure","fake08","easyrpg","scummvm","mupen64plus_next","fbneo","ppsspp","yabasanshiro"]' >> "$GITHUB_OUTPUT"
+            echo 'matrix=["melondsds","mgba","arq_gba","gpsp","dosbox_pure","fake08","easyrpg","scummvm","mupen64plus_next","fbneo","ppsspp","yabasanshiro","gambatte","fceumm","snes9x2010","genesis_plus_gx","picodrive","pcsx_rearmed","flycast","beetle_pce_fast","fbalpha2012","mame2003_plus"]' >> "$GITHUB_OUTPUT"
           else
             echo "matrix=[\"$REQ\"]" >> "$GITHUB_OUTPUT"
           fi
@@ -89,7 +121,7 @@ jobs:
             unzip
 
       - name: Install arm64 dev libraries (zlib / pixman / GLES)
-        if: ${{ matrix.core == 'easyrpg' || matrix.core == 'arq_gba' || matrix.core == 'mupen64plus_next' || matrix.core == 'ppsspp' || matrix.core == 'yabasanshiro' }}
+        if: ${{ matrix.core == 'easyrpg' || matrix.core == 'arq_gba' || matrix.core == 'mupen64plus_next' || matrix.core == 'ppsspp' || matrix.core == 'yabasanshiro' || matrix.core == 'flycast' }}
         run: |
           sudo dpkg --add-architecture arm64
           sudo sed -i 's/^deb /deb [arch=amd64] /g' /etc/apt/sources.list
@@ -109,7 +141,7 @@ jobs:
               # Force static linking (.a) for arm64 zlib; pixman/fmt/inih/expat/libpng/liblcf are built -fPIC static from source
               sudo rm -f /usr/lib/aarch64-linux-gnu/libz.so
               ;;
-            mupen64plus_next|ppsspp|yabasanshiro)
+            mupen64plus_next|ppsspp|yabasanshiro|flycast)
               sudo apt-get install -y --no-install-recommends \
                 libgles2-mesa-dev:arm64 \
                 libegl1-mesa-dev:arm64 \
@@ -155,7 +187,7 @@ jobs:
           if-no-files-found: error
 
   build-catalog:
-    name: Build catalog.json
+    name: Build catalog.json & Publish Release
     needs: [build-core, build-sync-extensions]
     runs-on: ubuntu-22.04
     steps:
@@ -183,3 +215,25 @@ jobs:
           name: fluxos-extensions-catalog
           path: dist/catalog.json
           if-no-files-found: error
+
+      - name: Publish GitHub Release
+        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.publish_release == true) || startsWith(github.ref, 'refs/tags/v') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            TAG="${GITHUB_REF_NAME}"
+          else
+            TAG="${{ inputs.release_tag || 'v1.0.0' }}"
+          fi
+          echo "Publishing release $TAG with $(ls -1 dist/*.fxp | wc -l) .fxp packages + catalog.json"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/*.fxp dist/catalog.json --clobber
+            gh release edit "$TAG" --latest
+          else
+            gh release create "$TAG" dist/*.fxp dist/catalog.json \
+              --title "FluxOS Extensions $TAG" \
+              --notes "Pocket AIS (aarch64) .fxp core & sync extension packs + catalog.json." \
+              --latest
+          fi
