@@ -665,6 +665,10 @@ PY
     ;;
 
   sameboy)
+    # Build host rgbds (rgbasm/rgblink/rgbfix) for SameBoy open-source Boot ROMs
+    git clone --depth 1 --branch v0.7.0 https://github.com/gbdev/rgbds.git "$WORK_DIR/rgbds"
+    make -C "$WORK_DIR/rgbds" -j"$NPROC"
+    export PATH="$WORK_DIR/rgbds:$PATH"
     clone_repo 0
     make -C "$SRC_DIR/libretro" -j"$NPROC" \
       CC="aarch64-linux-gnu-gcc -O3 -march=armv8-a -mcpu=cortex-a53" \
@@ -687,8 +691,7 @@ PY
       FORCE_GLES3=1 \
       HAVE_NEON=0 \
       HAVE_PARALLEL=0 \
-      HAVE_PARALLEL_RSP=0 \
-      HAVE_THR_AL=0
+      HAVE_PARALLEL_RSP=0
     BUILT_SO="$SRC_DIR/$CORE_FILENAME"
     ;;
 
