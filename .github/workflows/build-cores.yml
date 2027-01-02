@@ -15,6 +15,7 @@ on:
         type: choice
         options:
           - all
+          - catalog_only
           - portmaster_runtime
           - batch5
           - batch4
@@ -93,6 +94,7 @@ jobs:
     outputs:
       matrix: ${{ steps.set-matrix.outputs.matrix }}
       is_partial: ${{ steps.set-matrix.outputs.is_partial }}
+      catalog_only: ${{ steps.set-matrix.outputs.catalog_only }}
     steps:
       - id: set-matrix
         run: |
@@ -110,6 +112,11 @@ jobs:
           else
             echo 'is_partial=true' >> "$GITHUB_OUTPUT"
           fi
+          if [[ "$REQ" == "catalog_only" ]]; then
+            echo 'catalog_only=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'catalog_only=false' >> "$GITHUB_OUTPUT"
+          fi
           if [[ "$REQ" == "default" ]]; then
             echo 'matrix=["melondsds","arq_gba","gpsp","easyrpg","mupen64plus_next","fbneo","ppsspp","yabasanshiro"]' >> "$GITHUB_OUTPUT"
           elif [[ "$REQ" == "batch1" ]]; then
@@ -122,7 +129,7 @@ jobs:
             echo 'matrix=["beetle_wswan","beetle_ngp","beetle_supergrafx","beetle_vb","beetle_pcfx","handy","pokemini","stella","a5200","prosystem","bluemsx","opera","neocd"]' >> "$GITHUB_OUTPUT"
           elif [[ "$REQ" == "batch5" ]]; then
             echo 'matrix=["swanstation","snes9x","snes9x2005_plus","beetle_supafaust","nestopia","quicknes","sameboy","tgbdual","genesis_plus_gx_wide","parallel_n64","beetle_pce"]' >> "$GITHUB_OUTPUT"
-          elif [[ "$REQ" == "portmaster_runtime" ]]; then
+          elif [[ "$REQ" == "portmaster_runtime" || "$REQ" == "catalog_only" ]]; then
             echo 'matrix=[]' >> "$GITHUB_OUTPUT"
           elif [[ "$REQ" == "all" ]]; then
             echo 'matrix=["melondsds","mgba","arq_gba","gpsp","dosbox_pure","fake08","easyrpg","scummvm","mupen64plus_next","fbneo","ppsspp","yabasanshiro","gambatte","fceumm","snes9x2010","genesis_plus_gx","picodrive","pcsx_rearmed","flycast","beetle_pce_fast","fbalpha2012","mame2003_plus","beetle_wswan","beetle_ngp","beetle_supergrafx","beetle_vb","beetle_pcfx","handy","pokemini","stella","a5200","prosystem","bluemsx","opera","neocd","swanstation","snes9x","snes9x2005_plus","beetle_supafaust","nestopia","quicknes","sameboy","tgbdual","genesis_plus_gx_wide","parallel_n64","beetle_pce"]' >> "$GITHUB_OUTPUT"
@@ -212,6 +219,8 @@ jobs:
 
   build-sync-extensions:
     name: Build Sync .fxp Extensions
+    needs: prepare
+    if: ${{ needs.prepare.outputs.catalog_only != 'true' }}
     runs-on: ubuntu-22.04
     steps:
       - name: Checkout repository
@@ -233,6 +242,8 @@ jobs:
 
   build-portmaster-runtime:
     name: Build PortMaster Standalone Runtime .fxp (aarch64)
+    needs: prepare
+    if: ${{ needs.prepare.outputs.catalog_only != 'true' }}
     runs-on: ubuntu-22.04
     timeout-minutes: 25
     steps:
@@ -269,6 +280,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Download all .fxp artifacts
+        if: ${{ needs.prepare.outputs.catalog_only != 'true' }}
         uses: actions/download-artifact@v4
         with:
           pattern: fxp-*
@@ -291,6 +303,7 @@ jobs:
 
       - name: Generate catalog.json
         run: |
+          mkdir -p dist
           MERGE_ARGS=()
           if [[ -f /tmp/existing-catalog.json ]]; then
             MERGE_ARGS=(--merge-from /tmp/existing-catalog.json)
@@ -298,6 +311,7 @@ jobs:
           python3 scripts/build-catalog.py \
             --dist-dir dist \
             --out dist/catalog.json \
+            --cores-metadata cores/cores.json \
             "${MERGE_ARGS[@]}" \
             --release-base-url "https://github.com/${{ github.repository }}/releases/latest/download"
           cat dist/catalog.json
@@ -320,12 +334,15 @@ jobs:
           else
             TAG="${{ inputs.release_tag || 'v1.1.0' }}"
           fi
-          echo "Publishing release $TAG with $(ls -1 dist/*.fxp | wc -l) .fxp packages + catalog.json"
+          shopt -s nullglob
+          FXP_FILES=(dist/*.fxp)
+          UPLOAD_FILES=("${FXP_FILES[@]}" dist/catalog.json)
+          echo "Publishing release $TAG with ${#FXP_FILES[@]} .fxp packages + catalog.json"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" dist/*.fxp dist/catalog.json --clobber
+            gh release upload "$TAG" "${UPLOAD_FILES[@]}" --clobber
             gh release edit "$TAG" --latest
           else
-            gh release create "$TAG" dist/*.fxp dist/catalog.json \
+            gh release create "$TAG" "${UPLOAD_FILES[@]}" \
               --title "FluxOS Extensions $TAG" \
               --notes "Pocket AIS (aarch64) .fxp core & sync extension packs + catalog.json." \
               --latest
