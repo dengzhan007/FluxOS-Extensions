@@ -133,9 +133,30 @@ jobs:
             dist/*.catalog.json
           if-no-files-found: error
 
+  build-sync-extensions:
+    name: Build Sync .fxp Extensions
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Package sync .fxp extensions
+        run: |
+          python3 scripts/pack-sync-fxp.py --extensions-dir extensions --out-dir dist
+          ls -la dist
+
+      - name: Upload sync .fxp artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: fxp-sync-extensions
+          path: |
+            dist/*.fxp
+            dist/*.catalog.json
+          if-no-files-found: error
+
   build-catalog:
     name: Build catalog.json
-    needs: build-core
+    needs: [build-core, build-sync-extensions]
     runs-on: ubuntu-22.04
     steps:
       - name: Checkout repository

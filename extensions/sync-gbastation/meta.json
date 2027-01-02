@@ -1,0 +1,25 @@
+{
+  "id": "sync-gbastation",
+  "name": "GBAStation 电池存档同步",
+  "version": "1.0.0",
+  "description": "按需通过局域网 HTTP 同步 GBAStation 的 GBA/GB/GBC 电池存档（.sav/.srm），支持只读诊断预演、双向基线追踪、覆盖前备份与上传后 SHA-256 校验。",
+  "sync_provider": {
+    "driver": "gbastation_http",
+    "default_config_path": "Mods/sync-gbastation/config.json",
+    "supports_diagnose": true,
+    "supports_playtime": false,
+    "platforms": ["GBA", "GB", "GBC"]
+  },
+  "files": [
+    {
+      "src": "config.json",
+      "dest": "Mods/sync-gbastation/config.json",
+      "no_overwrite": true
+    },
+    {
+      "src": "README.md",
+      "dest": "Mods/sync-gbastation/README.md",
+      "no_overwrite": false
+    }
+  ]
+}

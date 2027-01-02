@@ -1,0 +1,16 @@
+{
+  "profile_id": "",
+  "webdav_url": "",
+  "remote_root": "SaveDeck",
+  "username": "",
+  "password": "",
+  "timeout_secs": 10,
+  "mode": "diagnose",
+  "on_conflict": "newest",
+  "backup": true,
+  "match_by_name": true,
+  "platform_map": {
+    "GBA hack": "GBA"
+  },
+  "aliases": {}
+}

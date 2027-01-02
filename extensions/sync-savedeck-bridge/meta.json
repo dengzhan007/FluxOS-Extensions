@@ -1,0 +1,25 @@
+{
+  "id": "sync-savedeck-bridge",
+  "name": "SaveDeck 电池存档桥",
+  "version": "1.5.0",
+  "description": "按需同步 SaveDeck WebDAV 电池存档（.sav/.srm），支持只读诊断预演、平台映射、中英文游戏别名、覆盖前自动备份与复用已有 WebDAV 配置档。",
+  "sync_provider": {
+    "driver": "savedeck_webdav",
+    "default_config_path": "Mods/sync-savedeck-bridge/config.json",
+    "supports_diagnose": true,
+    "supports_playtime": false,
+    "platforms": ["GBA", "GB", "GBC", "NDS", "NES", "SNES", "PS1", "PSP"]
+  },
+  "files": [
+    {
+      "src": "config.json",
+      "dest": "Mods/sync-savedeck-bridge/config.json",
+      "no_overwrite": true
+    },
+    {
+      "src": "README.md",
+      "dest": "Mods/sync-savedeck-bridge/README.md",
+      "no_overwrite": false
+    }
+  ]
+}
