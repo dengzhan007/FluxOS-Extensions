@@ -496,6 +496,37 @@ PY
 
   flycast)
     clone_repo 1
+    # Disable libcurl requirement for offline libretro core (avoid non-base libcurl.so NEEDED)
+    python3 - "$SRC_DIR" <<'PY'
+from pathlib import Path
+import sys
+
+src = Path(sys.argv[1])
+cm = src / "CMakeLists.txt"
+txt = cm.read_text(encoding="utf-8")
+old = """if((UNIX AND NOT APPLE AND NOT ANDROID) OR NINTENDO_SWITCH)
+\tfind_package(CURL REQUIRED)
+\ttarget_link_libraries(${PROJECT_NAME} PRIVATE CURL::libcurl)"""
+new = """if(((UNIX AND NOT APPLE AND NOT ANDROID) OR NINTENDO_SWITCH) AND NOT LIBRETRO)
+\tfind_package(CURL REQUIRED)
+\ttarget_link_libraries(${PROJECT_NAME} PRIVATE CURL::libcurl)"""
+assert old in txt, "Expected CURL block not found in flycast CMakeLists.txt"
+cm.write_text(txt.replace(old, new, 1), encoding="utf-8")
+
+http_cpp = src / "core/oslib/http_client.cpp"
+http_cpp.write_text("""#include "build.h"
+#include "http_client.h"
+
+namespace http {
+void init() {}
+void term() {}
+int get(const std::string&, std::vector<u8>&, const Headers *, Headers *) { return 500; }
+int get(const std::string&, std::vector<u8>&, std::string&) { return 500; }
+int post(const std::string&, const std::vector<PostField>&) { return 500; }
+int post(const std::string&, const char *, const char *, std::vector<u8>&) { return 500; }
+}
+""", encoding="utf-8")
+PY
     cmake -S "$SRC_DIR" -B "$WORK_DIR/build" -G Ninja \
       -DCMAKE_TOOLCHAIN_FILE="$TOOLCHAIN" \
       -DCMAKE_BUILD_TYPE=Release \
@@ -519,6 +550,9 @@ PY
       CXX="aarch64-linux-gnu-g++ -O3 -march=armv8-a -mcpu=cortex-a53" \
       AR=aarch64-linux-gnu-ar \
       platform=unix
+    if [[ ! -f "$SRC_DIR/$CORE_FILENAME" && -f "$SRC_DIR/mednafen_pce_fast_libretro.so" ]]; then
+      cp "$SRC_DIR/mednafen_pce_fast_libretro.so" "$SRC_DIR/$CORE_FILENAME"
+    fi
     BUILT_SO="$SRC_DIR/$CORE_FILENAME"
     ;;
 
