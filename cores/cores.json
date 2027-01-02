@@ -404,7 +404,7 @@
     "description": "High-accuracy NES / Famicom / FDS libretro core prized for authentic color palettes, audio fidelity, and VS. System support.",
     "platforms": ["fc", "fds"],
     "core_filename": "nestopia_libretro.so",
-    "upstream_repo": "https://github.com/0ldsk00l/nestopia.git"
+    "upstream_repo": "https://github.com/libretro/nestopia.git"
   },
   "quicknes": {
     "id": "core-quicknes",
