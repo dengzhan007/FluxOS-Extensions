@@ -543,15 +543,16 @@ PY
     BUILT_SO="$(find "$WORK_DIR/build" -name "$CORE_FILENAME" -type f | head -n 1)"
     ;;
 
-  beetle_pce_fast)
+  beetle_pce_fast|beetle_wswan|beetle_ngp|beetle_supergrafx|beetle_vb|beetle_pcfx)
     clone_repo 0
     make -C "$SRC_DIR" -j"$NPROC" \
       CC="aarch64-linux-gnu-gcc -O3 -march=armv8-a -mcpu=cortex-a53" \
       CXX="aarch64-linux-gnu-g++ -O3 -march=armv8-a -mcpu=cortex-a53" \
       AR=aarch64-linux-gnu-ar \
       platform=unix
-    if [[ ! -f "$SRC_DIR/$CORE_FILENAME" && -f "$SRC_DIR/mednafen_pce_fast_libretro.so" ]]; then
-      cp "$SRC_DIR/mednafen_pce_fast_libretro.so" "$SRC_DIR/$CORE_FILENAME"
+    MEDNAFEN_SO="$SRC_DIR/mednafen_${CORE_KEY#beetle_}_libretro.so"
+    if [[ ! -f "$SRC_DIR/$CORE_FILENAME" && -f "$MEDNAFEN_SO" ]]; then
+      cp "$MEDNAFEN_SO" "$SRC_DIR/$CORE_FILENAME"
     fi
     BUILT_SO="$SRC_DIR/$CORE_FILENAME"
     ;;
@@ -579,6 +580,36 @@ PY
       platform=unix \
       ARCH=arm64
     BUILT_SO="$SRC_DIR/$CORE_FILENAME"
+    ;;
+
+  handy|a5200|prosystem|opera|neocd)
+    clone_repo 0
+    make -C "$SRC_DIR" -j"$NPROC" \
+      CC="aarch64-linux-gnu-gcc -O3 -march=armv8-a -mcpu=cortex-a53" \
+      CXX="aarch64-linux-gnu-g++ -O3 -march=armv8-a -mcpu=cortex-a53" \
+      AR=aarch64-linux-gnu-ar \
+      platform=unix
+    BUILT_SO="$SRC_DIR/$CORE_FILENAME"
+    ;;
+
+  pokemini|bluemsx)
+    clone_repo 0
+    make -C "$SRC_DIR" -f Makefile.libretro -j"$NPROC" \
+      CC="aarch64-linux-gnu-gcc -O3 -march=armv8-a -mcpu=cortex-a53" \
+      CXX="aarch64-linux-gnu-g++ -O3 -march=armv8-a -mcpu=cortex-a53" \
+      AR=aarch64-linux-gnu-ar \
+      platform=unix
+    BUILT_SO="$SRC_DIR/$CORE_FILENAME"
+    ;;
+
+  stella)
+    clone_repo 0
+    make -C "$SRC_DIR/src/os/libretro" -j"$NPROC" \
+      CC="aarch64-linux-gnu-gcc -O3 -march=armv8-a -mcpu=cortex-a53" \
+      CXX="aarch64-linux-gnu-g++ -O3 -march=armv8-a -mcpu=cortex-a53" \
+      AR=aarch64-linux-gnu-ar \
+      platform=unix
+    BUILT_SO="$SRC_DIR/src/os/libretro/$CORE_FILENAME"
     ;;
 
   *)
