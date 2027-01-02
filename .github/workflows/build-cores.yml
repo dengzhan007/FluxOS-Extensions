@@ -9,12 +9,13 @@ on:
   workflow_dispatch:
     inputs:
       core:
-        description: "Build batch3 (10 mainstream cores), default (Batch 1+2), all (22 cores), or a single core key"
+        description: "Build batch4 (13 classic cores), batch3 (10 mainstream cores), all (35 cores), or a single core key"
         required: false
         default: "all"
         type: choice
         options:
           - all
+          - batch4
           - batch3
           - default
           - batch1
@@ -41,15 +42,28 @@ on:
           - beetle_pce_fast
           - fbalpha2012
           - mame2003_plus
+          - beetle_wswan
+          - beetle_ngp
+          - beetle_supergrafx
+          - beetle_vb
+          - beetle_pcfx
+          - handy
+          - pokemini
+          - stella
+          - a5200
+          - prosystem
+          - bluemsx
+          - opera
+          - neocd
       publish_release:
         description: "Publish dist/*.fxp and dist/catalog.json to GitHub Releases (latest)"
         required: false
         default: true
         type: boolean
       release_tag:
-        description: "Release tag name when publishing (e.g. v1.0.0)"
+        description: "Release tag name when publishing (e.g. v1.1.0)"
         required: false
-        default: "v1.0.0"
+        default: "v1.1.0"
         type: string
 
 concurrency:
@@ -72,7 +86,7 @@ jobs:
           REQ="${{ inputs.core || '' }}"
           if [[ -z "$REQ" ]]; then
             if [[ "$EVENT" == "pull_request" ]]; then
-              REQ="batch3"
+              REQ="batch4"
             else
               REQ="all"
             fi
@@ -85,8 +99,10 @@ jobs:
             echo 'matrix=["mupen64plus_next","fbneo","ppsspp","yabasanshiro"]' >> "$GITHUB_OUTPUT"
           elif [[ "$REQ" == "batch3" ]]; then
             echo 'matrix=["gambatte","fceumm","snes9x2010","genesis_plus_gx","picodrive","pcsx_rearmed","flycast","beetle_pce_fast","fbalpha2012","mame2003_plus"]' >> "$GITHUB_OUTPUT"
+          elif [[ "$REQ" == "batch4" ]]; then
+            echo 'matrix=["beetle_wswan","beetle_ngp","beetle_supergrafx","beetle_vb","beetle_pcfx","handy","pokemini","stella","a5200","prosystem","bluemsx","opera","neocd"]' >> "$GITHUB_OUTPUT"
           elif [[ "$REQ" == "all" ]]; then
-            echo 'matrix=["melondsds","mgba","arq_gba","gpsp","dosbox_pure","fake08","easyrpg","scummvm","mupen64plus_next","fbneo","ppsspp","yabasanshiro","gambatte","fceumm","snes9x2010","genesis_plus_gx","picodrive","pcsx_rearmed","flycast","beetle_pce_fast","fbalpha2012","mame2003_plus"]' >> "$GITHUB_OUTPUT"
+            echo 'matrix=["melondsds","mgba","arq_gba","gpsp","dosbox_pure","fake08","easyrpg","scummvm","mupen64plus_next","fbneo","ppsspp","yabasanshiro","gambatte","fceumm","snes9x2010","genesis_plus_gx","picodrive","pcsx_rearmed","flycast","beetle_pce_fast","fbalpha2012","mame2003_plus","beetle_wswan","beetle_ngp","beetle_supergrafx","beetle_vb","beetle_pcfx","handy","pokemini","stella","a5200","prosystem","bluemsx","opera","neocd"]' >> "$GITHUB_OUTPUT"
           else
             echo "matrix=[\"$REQ\"]" >> "$GITHUB_OUTPUT"
           fi
@@ -225,7 +241,7 @@ jobs:
           if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
             TAG="${GITHUB_REF_NAME}"
           else
-            TAG="${{ inputs.release_tag || 'v1.0.0' }}"
+            TAG="${{ inputs.release_tag || 'v1.1.0' }}"
           fi
           echo "Publishing release $TAG with $(ls -1 dist/*.fxp | wc -l) .fxp packages + catalog.json"
           if gh release view "$TAG" >/dev/null 2>&1; then
