@@ -434,6 +434,119 @@ PY
     BUILT_SO="$SRC_DIR/yabause/src/libretro/$CORE_FILENAME"
     ;;
 
+  gambatte)
+    clone_repo 0
+    make -C "$SRC_DIR" -f Makefile.libretro -j"$NPROC" \
+      CC="aarch64-linux-gnu-gcc -O3 -march=armv8-a -mcpu=cortex-a53" \
+      CXX="aarch64-linux-gnu-g++ -O3 -march=armv8-a -mcpu=cortex-a53" \
+      AR=aarch64-linux-gnu-ar \
+      platform=unix
+    BUILT_SO="$SRC_DIR/$CORE_FILENAME"
+    ;;
+
+  fceumm)
+    clone_repo 0
+    make -C "$SRC_DIR" -f Makefile.libretro -j"$NPROC" \
+      CC="aarch64-linux-gnu-gcc -O3 -march=armv8-a -mcpu=cortex-a53" \
+      AR=aarch64-linux-gnu-ar \
+      platform=unix
+    BUILT_SO="$SRC_DIR/$CORE_FILENAME"
+    ;;
+
+  snes9x2010)
+    clone_repo 0
+    make -C "$SRC_DIR" -f Makefile.libretro -j"$NPROC" \
+      CC="aarch64-linux-gnu-gcc -O3 -march=armv8-a -mcpu=cortex-a53" \
+      CXX="aarch64-linux-gnu-g++ -O3 -march=armv8-a -mcpu=cortex-a53" \
+      AR=aarch64-linux-gnu-ar \
+      platform=unix
+    BUILT_SO="$SRC_DIR/$CORE_FILENAME"
+    ;;
+
+  genesis_plus_gx)
+    clone_repo 0
+    make -C "$SRC_DIR" -f Makefile.libretro -j"$NPROC" \
+      CC="aarch64-linux-gnu-gcc -O3 -march=armv8-a -mcpu=cortex-a53" \
+      AR=aarch64-linux-gnu-ar \
+      platform=unix
+    BUILT_SO="$SRC_DIR/$CORE_FILENAME"
+    ;;
+
+  picodrive)
+    clone_repo 1
+    make -C "$SRC_DIR" -f Makefile.libretro -j"$NPROC" \
+      CC="aarch64-linux-gnu-gcc -O3 -march=armv8-a -mcpu=cortex-a53" \
+      AR=aarch64-linux-gnu-ar \
+      platform=unix \
+      ARCH=aarch64
+    BUILT_SO="$SRC_DIR/$CORE_FILENAME"
+    ;;
+
+  pcsx_rearmed)
+    clone_repo 0
+    make -C "$SRC_DIR" -f Makefile.libretro -j"$NPROC" \
+      CC="aarch64-linux-gnu-gcc -O3 -march=armv8-a -mcpu=cortex-a53" \
+      AS=aarch64-linux-gnu-as \
+      AR=aarch64-linux-gnu-ar \
+      platform=unix \
+      ARCH=aarch64 \
+      DYNAREC=ari64
+    BUILT_SO="$SRC_DIR/$CORE_FILENAME"
+    ;;
+
+  flycast)
+    clone_repo 1
+    cmake -S "$SRC_DIR" -B "$WORK_DIR/build" -G Ninja \
+      -DCMAKE_TOOLCHAIN_FILE="$TOOLCHAIN" \
+      -DCMAKE_BUILD_TYPE=Release \
+      -DLIBRETRO=ON \
+      -DUSE_GLES=ON \
+      -DUSE_VULKAN=OFF \
+      -DUSE_HOST_LIBZIP=OFF \
+      -DUSE_HOST_SDL=OFF \
+      -DUSE_OPENMP=OFF \
+      -DENABLE_MODEM=OFF \
+      -DENABLE_CTWO=OFF \
+      -DENABLE_OPENCVCAM=OFF
+    ninja -C "$WORK_DIR/build"
+    BUILT_SO="$(find "$WORK_DIR/build" -name "$CORE_FILENAME" -type f | head -n 1)"
+    ;;
+
+  beetle_pce_fast)
+    clone_repo 0
+    make -C "$SRC_DIR" -j"$NPROC" \
+      CC="aarch64-linux-gnu-gcc -O3 -march=armv8-a -mcpu=cortex-a53" \
+      CXX="aarch64-linux-gnu-g++ -O3 -march=armv8-a -mcpu=cortex-a53" \
+      AR=aarch64-linux-gnu-ar \
+      platform=unix
+    BUILT_SO="$SRC_DIR/$CORE_FILENAME"
+    ;;
+
+  fbalpha2012)
+    clone_repo 0
+    FBA_DIR="$SRC_DIR"
+    if [[ -f "$SRC_DIR/svn-current/trunk/makefile.libretro" ]]; then
+      FBA_DIR="$SRC_DIR/svn-current/trunk"
+    fi
+    make -C "$FBA_DIR" -f makefile.libretro -j"$NPROC" \
+      CC="aarch64-linux-gnu-gcc -O3 -march=armv8-a -mcpu=cortex-a53" \
+      CXX="aarch64-linux-gnu-g++ -O3 -march=armv8-a -mcpu=cortex-a53" \
+      AR=aarch64-linux-gnu-ar \
+      platform=unix \
+      ARCH=arm64
+    BUILT_SO="$FBA_DIR/$CORE_FILENAME"
+    ;;
+
+  mame2003_plus)
+    clone_repo 0
+    make -C "$SRC_DIR" -j"$NPROC" \
+      CC="aarch64-linux-gnu-gcc -O3 -march=armv8-a -mcpu=cortex-a53" \
+      AR=aarch64-linux-gnu-ar \
+      platform=unix \
+      ARCH=arm64
+    BUILT_SO="$SRC_DIR/$CORE_FILENAME"
+    ;;
+
   *)
     echo "ERROR: unsupported core key: $CORE_KEY" >&2
     exit 1
