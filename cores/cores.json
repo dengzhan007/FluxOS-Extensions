@@ -125,5 +125,105 @@
     "platforms": ["saturn"],
     "core_filename": "yabasanshiro_libretro.so",
     "upstream_repo": "https://github.com/libretro/yabause.git"
+  },
+  "gambatte": {
+    "id": "core-gambatte",
+    "name": "Gambatte (GB / GBC)",
+    "version": "1.0.0",
+    "kind": "core",
+    "description": "High-accuracy, low-power Game Boy / Game Boy Color libretro core for standalone TF-card installation.",
+    "platforms": ["gb", "gbc"],
+    "core_filename": "gambatte_libretro.so",
+    "upstream_repo": "https://github.com/libretro/gambatte-libretro.git"
+  },
+  "fceumm": {
+    "id": "core-fceumm",
+    "name": "FCEUmm (FC / NES / FDS)",
+    "version": "1.0.0",
+    "kind": "core",
+    "description": "Broad-compatibility Famicom / NES / Famicom Disk System libretro core supporting Chinese hacks and rare mappers.",
+    "platforms": ["fc", "fds"],
+    "core_filename": "fceumm_libretro.so",
+    "upstream_repo": "https://github.com/libretro/libretro-fceumm.git"
+  },
+  "snes9x2010": {
+    "id": "core-snes9x2010",
+    "name": "Snes9x 2010 (SFC / SNES)",
+    "version": "1.0.0",
+    "kind": "core",
+    "description": "Balanced Super Famicom / SNES libretro core with SuperFX, SA-1, and CX4 special chip support.",
+    "platforms": ["sfc"],
+    "core_filename": "snes9x2010_libretro.so",
+    "upstream_repo": "https://github.com/libretro/snes9x2010.git"
+  },
+  "genesis_plus_gx": {
+    "id": "core-genesis-plus-gx",
+    "name": "Genesis Plus GX (MD / Sega CD / SMS / GG)",
+    "version": "1.0.0",
+    "kind": "core",
+    "description": "High-accuracy Sega 8/16-bit libretro core covering Mega Drive, Sega CD, Master System, Game Gear, and SG-1000.",
+    "platforms": ["md", "segacd", "sms", "gg", "sg1000"],
+    "core_filename": "genesis_plus_gx_libretro.so",
+    "upstream_repo": "https://github.com/libretro/Genesis-Plus-GX.git"
+  },
+  "picodrive": {
+    "id": "core-picodrive",
+    "name": "PicoDrive (Sega 32X / MD / SMS)",
+    "version": "1.0.0",
+    "kind": "core",
+    "description": "Fast ARM64-optimized Sega libretro core with native Sega 32X support alongside Mega Drive and Master System.",
+    "platforms": ["sega32x", "md", "sms", "gg"],
+    "core_filename": "picodrive_libretro.so",
+    "upstream_repo": "https://github.com/irixxxx/picodrive.git"
+  },
+  "pcsx_rearmed": {
+    "id": "core-pcsx-rearmed",
+    "name": "PCSX ReARMed (PS1)",
+    "version": "1.0.0",
+    "kind": "core",
+    "description": "ARM64 dynarec PlayStation 1 libretro core delivering full-speed 60fps performance on RK3562.",
+    "platforms": ["ps1"],
+    "core_filename": "pcsx_rearmed_libretro.so",
+    "upstream_repo": "https://github.com/libretro/pcsx_rearmed.git"
+  },
+  "flycast": {
+    "id": "core-flycast",
+    "name": "Flycast GLES3 (Dreamcast / NAOMI)",
+    "version": "1.0.0",
+    "kind": "core",
+    "description": "Sega Dreamcast, NAOMI, and Atomiswave libretro core with Mali-G52 GLES3 hardware acceleration and CHD support.",
+    "platforms": ["dc", "naomi"],
+    "core_filename": "flycast_libretro.so",
+    "upstream_repo": "https://github.com/flyinghead/flycast.git"
+  },
+  "beetle_pce_fast": {
+    "id": "core-beetle-pce-fast",
+    "name": "Beetle PCE Fast (PC Engine / PCE CD)",
+    "version": "1.0.0",
+    "kind": "core",
+    "description": "Fast Mednafen-based PC Engine / TurboGrafx-16 and PC Engine CD libretro core.",
+    "platforms": ["pce", "pcecd"],
+    "core_filename": "beetle_pce_fast_libretro.so",
+    "upstream_repo": "https://github.com/libretro/beetle-pce-fast-libretro.git"
+  },
+  "fbalpha2012": {
+    "id": "core-fbalpha2012",
+    "name": "FBAlpha 2012 (Classic Arcade / MAME)",
+    "version": "1.0.0",
+    "kind": "core",
+    "description": "Lightweight classic arcade libretro core ideal for Cave shmups and older MAME/FBA ROMSets on RK3562.",
+    "platforms": ["mame", "arcade"],
+    "core_filename": "fbalpha2012_libretro.so",
+    "upstream_repo": "https://github.com/libretro/fbalpha2012.git"
+  },
+  "mame2003_plus": {
+    "id": "core-mame2003-plus",
+    "name": "MAME 2003-Plus (Arcade)",
+    "version": "1.0.0",
+    "kind": "core",
+    "description": "Classic MAME 0.78+ arcade libretro core with broad compatibility for legacy arcade ROMSets.",
+    "platforms": ["mame", "arcade"],
+    "core_filename": "mame2003_plus_libretro.so",
+    "upstream_repo": "https://github.com/libretro/mame2003-plus-libretro.git"
   }
 }
