@@ -434,6 +434,153 @@ PY
     BUILT_SO="$SRC_DIR/yabause/src/libretro/$CORE_FILENAME"
     ;;
 
+  gambatte)
+    clone_repo 0
+    make -C "$SRC_DIR" -f Makefile.libretro -j"$NPROC" \
+      CC="aarch64-linux-gnu-gcc -O3 -march=armv8-a -mcpu=cortex-a53" \
+      CXX="aarch64-linux-gnu-g++ -O3 -march=armv8-a -mcpu=cortex-a53" \
+      AR=aarch64-linux-gnu-ar \
+      platform=unix
+    BUILT_SO="$SRC_DIR/$CORE_FILENAME"
+    ;;
+
+  fceumm)
+    clone_repo 0
+    make -C "$SRC_DIR" -f Makefile.libretro -j"$NPROC" \
+      CC="aarch64-linux-gnu-gcc -O3 -march=armv8-a -mcpu=cortex-a53" \
+      AR=aarch64-linux-gnu-ar \
+      platform=unix
+    BUILT_SO="$SRC_DIR/$CORE_FILENAME"
+    ;;
+
+  snes9x2010)
+    clone_repo 0
+    make -C "$SRC_DIR" -f Makefile.libretro -j"$NPROC" \
+      CC="aarch64-linux-gnu-gcc -O3 -march=armv8-a -mcpu=cortex-a53" \
+      CXX="aarch64-linux-gnu-g++ -O3 -march=armv8-a -mcpu=cortex-a53" \
+      AR=aarch64-linux-gnu-ar \
+      platform=unix
+    BUILT_SO="$SRC_DIR/$CORE_FILENAME"
+    ;;
+
+  genesis_plus_gx)
+    clone_repo 0
+    make -C "$SRC_DIR" -f Makefile.libretro -j"$NPROC" \
+      CC="aarch64-linux-gnu-gcc -O3 -march=armv8-a -mcpu=cortex-a53" \
+      AR=aarch64-linux-gnu-ar \
+      platform=unix
+    BUILT_SO="$SRC_DIR/$CORE_FILENAME"
+    ;;
+
+  picodrive)
+    clone_repo 1
+    make -C "$SRC_DIR" -f Makefile.libretro -j"$NPROC" \
+      CC="aarch64-linux-gnu-gcc -O3 -march=armv8-a -mcpu=cortex-a53" \
+      AR=aarch64-linux-gnu-ar \
+      platform=unix \
+      ARCH=aarch64
+    BUILT_SO="$SRC_DIR/$CORE_FILENAME"
+    ;;
+
+  pcsx_rearmed)
+    clone_repo 0
+    make -C "$SRC_DIR" -f Makefile.libretro -j"$NPROC" \
+      CC="aarch64-linux-gnu-gcc -O3 -march=armv8-a -mcpu=cortex-a53" \
+      AS=aarch64-linux-gnu-as \
+      AR=aarch64-linux-gnu-ar \
+      platform=unix \
+      ARCH=aarch64 \
+      DYNAREC=ari64
+    BUILT_SO="$SRC_DIR/$CORE_FILENAME"
+    ;;
+
+  flycast)
+    clone_repo 1
+    # Disable libcurl requirement for offline libretro core (avoid non-base libcurl.so NEEDED)
+    python3 - "$SRC_DIR" <<'PY'
+from pathlib import Path
+import sys
+
+src = Path(sys.argv[1])
+cm = src / "CMakeLists.txt"
+txt = cm.read_text(encoding="utf-8")
+old = """if((UNIX AND NOT APPLE AND NOT ANDROID) OR NINTENDO_SWITCH)
+\tfind_package(CURL REQUIRED)
+\ttarget_link_libraries(${PROJECT_NAME} PRIVATE CURL::libcurl)"""
+new = """if(((UNIX AND NOT APPLE AND NOT ANDROID) OR NINTENDO_SWITCH) AND NOT LIBRETRO)
+\tfind_package(CURL REQUIRED)
+\ttarget_link_libraries(${PROJECT_NAME} PRIVATE CURL::libcurl)"""
+assert old in txt, "Expected CURL block not found in flycast CMakeLists.txt"
+cm.write_text(txt.replace(old, new, 1), encoding="utf-8")
+
+http_cpp = src / "core/oslib/http_client.cpp"
+http_cpp.write_text("""#include "build.h"
+#include "http_client.h"
+
+namespace http {
+void init() {}
+void term() {}
+int get(const std::string&, std::vector<u8>&, const Headers *, Headers *) { return 500; }
+int get(const std::string&, std::vector<u8>&, std::string&) { return 500; }
+int post(const std::string&, const std::vector<PostField>&) { return 500; }
+int post(const std::string&, const char *, const char *, std::vector<u8>&) { return 500; }
+}
+""", encoding="utf-8")
+PY
+    cmake -S "$SRC_DIR" -B "$WORK_DIR/build" -G Ninja \
+      -DCMAKE_TOOLCHAIN_FILE="$TOOLCHAIN" \
+      -DCMAKE_BUILD_TYPE=Release \
+      -DLIBRETRO=ON \
+      -DUSE_GLES=ON \
+      -DUSE_VULKAN=OFF \
+      -DUSE_HOST_LIBZIP=OFF \
+      -DUSE_HOST_SDL=OFF \
+      -DUSE_OPENMP=OFF \
+      -DENABLE_MODEM=OFF \
+      -DENABLE_CTWO=OFF \
+      -DENABLE_OPENCVCAM=OFF
+    ninja -C "$WORK_DIR/build"
+    BUILT_SO="$(find "$WORK_DIR/build" -name "$CORE_FILENAME" -type f | head -n 1)"
+    ;;
+
+  beetle_pce_fast)
+    clone_repo 0
+    make -C "$SRC_DIR" -j"$NPROC" \
+      CC="aarch64-linux-gnu-gcc -O3 -march=armv8-a -mcpu=cortex-a53" \
+      CXX="aarch64-linux-gnu-g++ -O3 -march=armv8-a -mcpu=cortex-a53" \
+      AR=aarch64-linux-gnu-ar \
+      platform=unix
+    if [[ ! -f "$SRC_DIR/$CORE_FILENAME" && -f "$SRC_DIR/mednafen_pce_fast_libretro.so" ]]; then
+      cp "$SRC_DIR/mednafen_pce_fast_libretro.so" "$SRC_DIR/$CORE_FILENAME"
+    fi
+    BUILT_SO="$SRC_DIR/$CORE_FILENAME"
+    ;;
+
+  fbalpha2012)
+    clone_repo 0
+    FBA_DIR="$SRC_DIR"
+    if [[ -f "$SRC_DIR/svn-current/trunk/makefile.libretro" ]]; then
+      FBA_DIR="$SRC_DIR/svn-current/trunk"
+    fi
+    make -C "$FBA_DIR" -f makefile.libretro -j"$NPROC" \
+      CC="aarch64-linux-gnu-gcc -O3 -march=armv8-a -mcpu=cortex-a53" \
+      CXX="aarch64-linux-gnu-g++ -O3 -march=armv8-a -mcpu=cortex-a53" \
+      AR=aarch64-linux-gnu-ar \
+      platform=unix \
+      ARCH=arm64
+    BUILT_SO="$FBA_DIR/$CORE_FILENAME"
+    ;;
+
+  mame2003_plus)
+    clone_repo 0
+    make -C "$SRC_DIR" -j"$NPROC" \
+      CC="aarch64-linux-gnu-gcc -O3 -march=armv8-a -mcpu=cortex-a53" \
+      AR=aarch64-linux-gnu-ar \
+      platform=unix \
+      ARCH=arm64
+    BUILT_SO="$SRC_DIR/$CORE_FILENAME"
+    ;;
+
   *)
     echo "ERROR: unsupported core key: $CORE_KEY" >&2
     exit 1
