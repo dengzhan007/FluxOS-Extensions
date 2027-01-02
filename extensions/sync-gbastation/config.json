@@ -1,0 +1,11 @@
+{
+  "base_url": "",
+  "mode": "two-way",
+  "first_sync": "remote",
+  "on_conflict": "skip",
+  "backup": true,
+  "verify": true,
+  "timeout_secs": 10,
+  "platforms": ["GBA", "GB", "GBC"],
+  "games": {}
+}
